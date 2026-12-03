@@ -74,3 +74,16 @@ export interface BreathingExercise {
     | 'focus'
     | 'soothe';
 }
+
+export interface ClientAuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  provider: 'google' | 'email';
+}
+
+export interface AuthReadyStatus {
+  db: boolean;
+  google: boolean;
+}

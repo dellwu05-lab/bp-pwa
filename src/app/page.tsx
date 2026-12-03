@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { AppSettings, BpRecord, TabId } from '@/lib/types';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  AppSettings,
+  AuthReadyStatus,
+  BpRecord,
+  ClientAuthUser,
+  TabId,
+} from '@/lib/types';
 import {
   DEFAULT_SETTINGS,
   getSampleRecords,
@@ -19,6 +25,17 @@ import { BreatheTab } from '@/components/BreatheTab';
 import { SettingsTab } from '@/components/SettingsTab';
 import { AddRecordModal } from '@/components/AddRecordModal';
 import { ExportPreviewModal } from '@/components/ExportPreviewModal';
+import { AuthModal } from '@/components/AuthModal';
+
+const OAUTH_ERROR_MAP: Record<string, string> = {
+  db_not_configured: '尚未綁定 Cloudflare D1 資料庫（變數名稱 DB），請於 Cloudflare 後台完成綁定。',
+  google_not_configured: '尚未設定 GOOGLE_CLIENT_ID 與 GOOGLE_CLIENT_SECRET。',
+  google_cancelled: '您已取消 Google 登入。',
+  invalid_state: '登入驗證已逾時，請重新點擊「使用 Google 帳號繼續」。',
+  google_token_failed: 'Google 授權交換失敗，請確認重新導向 URI 與 Client Secret 設定。',
+  google_profile_failed: '無法讀取 Google 帳號資訊，請稍後再試。',
+  google_unknown: 'Google 登入發生錯誤，請稍後再試。',
+};
 
 export default function BpAppPage() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -27,23 +44,117 @@ export default function BpAppPage() {
   const [sampleRecords, setSampleRecords] = useState<BpRecord[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
+  const [user, setUser] = useState<ClientAuthUser | null>(null);
+  const [authReady, setAuthReady] = useState<AuthReadyStatus>({
+    db: false,
+    google: false,
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<BpRecord | null>(null);
   const [capturedImage, setCapturedImage] = useState<CapturedImage | null>(null);
 
-  // 初始化載入本地儲存資料並註冊 PWA Service Worker
+  /**
+   * 登入後與 Cloudflare D1 雙向合併同步（保留未上傳的本機訪客紀錄）
+   */
+  const syncWithCloud = useCallback(async (localSnapshot: BpRecord[]) => {
+    setIsSyncing(true);
+    try {
+      const res = await fetch('/api/records');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        records: BpRecord[];
+        settings: AppSettings | null;
+      };
+
+      const cloudMap = new Map<string, BpRecord>();
+      for (const r of data.records || []) {
+        cloudMap.set(r.id, r);
+      }
+
+      // 找出僅存在本機、尚未上傳雲端的紀錄並自動上傳
+      const missingInCloud = localSnapshot.filter((r) => !cloudMap.has(r.id));
+      if (missingInCloud.length > 0) {
+        await fetch('/api/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: missingInCloud }),
+        });
+        for (const r of missingInCloud) {
+          cloudMap.set(r.id, r);
+        }
+      }
+
+      const merged = Array.from(cloudMap.values()).sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
+      setRecords(merged);
+      saveRecords(merged);
+
+      if (data.settings) {
+        const mergedSettings: AppSettings = {
+          ...DEFAULT_SETTINGS,
+          ...data.settings,
+          thresholds: {
+            ...DEFAULT_SETTINGS.thresholds,
+            ...(data.settings.thresholds || {}),
+          },
+        };
+        setSettings(mergedSettings);
+        saveSettings(mergedSettings);
+      }
+    } catch {
+      // 離線時維持本機資料
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
+  // 初始化載入本地儲存資料、檢查登入狀態並註冊 PWA Service Worker
   useEffect(() => {
+    const localRecs = loadRecords();
+    const localSets = loadSettings();
+
     queueMicrotask(() => {
-      setRecords(loadRecords());
-      setSettings(loadSettings());
+      setRecords(localRecs);
+      setSettings(localSets);
       setSampleRecords(getSampleRecords());
       setHydrated(true);
     });
 
+    // 檢查 URL 是否有 Google OAuth 回調訊息
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get('auth_error');
+    const authOk = params.get('auth');
+    if (oauthErr) {
+      queueMicrotask(() => {
+        setAuthErrorMsg(OAUTH_ERROR_MAP[oauthErr] || '登入發生錯誤，請稍後再試');
+        setAuthModalOpen(true);
+      });
+      window.history.replaceState({}, '', '/');
+    } else if (authOk) {
+      window.history.replaceState({}, '', '/');
+    }
+
+    // 檢查後端 Session 與 D1 / Google OAuth 狀態
+    fetch('/api/auth/me')
+      .then((res) => res.json())
+      .then((data: { user: ClientAuthUser | null; authReady?: AuthReadyStatus }) => {
+        if (data.authReady) setAuthReady(data.authReady);
+        if (data.user) {
+          setUser(data.user);
+          syncWithCloud(localRecs);
+        }
+      })
+      .catch(() => {});
+
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-  }, []);
+  }, [syncWithCloud]);
 
   const useSampleOnHome =
     hydrated && records.length === 0 && settings.showSampleWhenEmpty;
@@ -53,22 +164,28 @@ export default function BpAppPage() {
     payload: Omit<BpRecord, 'id'>,
     existingId?: string
   ) => {
-    setRecords((prev) => {
-      let next: BpRecord[];
-      if (existingId) {
-        next = prev.map((r) =>
-          r.id === existingId ? { ...payload, id: existingId } : r
-        );
-      } else {
-        const newRecord: BpRecord = {
+    const savedRecord: BpRecord = existingId
+      ? { ...payload, id: existingId }
+      : {
           ...payload,
           id: `bp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         };
-        next = [newRecord, ...prev];
-      }
+
+    setRecords((prev) => {
+      const next = existingId
+        ? prev.map((r) => (r.id === existingId ? savedRecord : r))
+        : [savedRecord, ...prev];
       saveRecords(next);
       return next;
     });
+
+    if (user) {
+      fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record: savedRecord }),
+      }).catch(() => {});
+    }
   };
 
   const handleDeleteRecord = (id: string) => {
@@ -77,11 +194,24 @@ export default function BpAppPage() {
       saveRecords(next);
       return next;
     });
+
+    if (user) {
+      fetch(`/api/records?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }).catch(() => {});
+    }
   };
 
   const handleUpdateSettings = (next: AppSettings) => {
     setSettings(next);
     saveSettings(next);
+    if (user) {
+      fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings: next }),
+      }).catch(() => {});
+    }
   };
 
   const handleImportRecords = (
@@ -90,6 +220,14 @@ export default function BpAppPage() {
   ) => {
     setRecords(imported);
     saveRecords(imported);
+    if (user && imported.length > 0) {
+      fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records: imported }),
+      }).catch(() => {});
+    }
+
     if (importedSettings) {
       const merged: AppSettings = {
         ...DEFAULT_SETTINGS,
@@ -99,14 +237,27 @@ export default function BpAppPage() {
           ...(importedSettings.thresholds || {}),
         },
       };
-      setSettings(merged);
-      saveSettings(merged);
+      handleUpdateSettings(merged);
     }
   };
 
   const handleClearAllRecords = () => {
     setRecords([]);
     saveRecords([]);
+    if (user) {
+      fetch('/api/records?all=true', { method: 'DELETE' }).catch(() => {});
+    }
+  };
+
+  const handleAuthSuccess = (loggedInUser: ClientAuthUser) => {
+    setUser(loggedInUser);
+    setAuthErrorMsg(null);
+    syncWithCloud(records);
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setUser(null);
   };
 
   const openNewRecordModal = () => {
@@ -127,6 +278,14 @@ export default function BpAppPage() {
             records={homeRecords}
             isSample={useSampleOnHome}
             thresholds={settings.thresholds}
+            user={user}
+            onOpenAuth={() => {
+              if (user) setActiveTab('settings');
+              else {
+                setAuthErrorMsg(null);
+                setAuthModalOpen(true);
+              }
+            }}
             onOpenAdd={openNewRecordModal}
             onGoToLog={() => setActiveTab('log')}
             onCaptured={setCapturedImage}
@@ -158,6 +317,15 @@ export default function BpAppPage() {
           <SettingsTab
             records={records}
             settings={settings}
+            user={user}
+            authReady={authReady}
+            isSyncing={isSyncing}
+            onOpenAuth={() => {
+              setAuthErrorMsg(null);
+              setAuthModalOpen(true);
+            }}
+            onLogout={handleLogout}
+            onManualSync={() => syncWithCloud(records)}
             onUpdateSettings={handleUpdateSettings}
             onImportRecords={handleImportRecords}
             onClearAllRecords={handleClearAllRecords}
@@ -185,6 +353,17 @@ export default function BpAppPage() {
           onDelete={handleDeleteRecord}
         />
       )}
+
+      <AuthModal
+        isOpen={authModalOpen}
+        authReady={authReady}
+        initialError={authErrorMsg}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthErrorMsg(null);
+        }}
+        onAuthSuccess={handleAuthSuccess}
+      />
 
       <ExportPreviewModal
         captured={capturedImage}

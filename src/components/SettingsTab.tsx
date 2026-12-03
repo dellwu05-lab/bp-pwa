@@ -11,14 +11,30 @@ import {
   CheckCircle2,
   AlertTriangle,
   Smartphone,
+  UserCircle2,
+  LogOut,
+  RefreshCw,
+  Cloud,
 } from 'lucide-react';
 import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
 import { exportBackupJson, exportRecordsToCsv } from '@/lib/storage';
-import { AppSettings, BpRecord, BpThresholds } from '@/lib/types';
+import {
+  AppSettings,
+  AuthReadyStatus,
+  BpRecord,
+  BpThresholds,
+  ClientAuthUser,
+} from '@/lib/types';
 
 interface SettingsTabProps {
   records: BpRecord[];
   settings: AppSettings;
+  user: ClientAuthUser | null;
+  authReady: AuthReadyStatus;
+  isSyncing: boolean;
+  onOpenAuth: () => void;
+  onLogout: () => void;
+  onManualSync: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onImportRecords: (records: BpRecord[], nextSettings?: AppSettings) => void;
   onClearAllRecords: () => void;
@@ -27,6 +43,12 @@ interface SettingsTabProps {
 export function SettingsTab({
   records,
   settings,
+  user,
+  authReady,
+  isSyncing,
+  onOpenAuth,
+  onLogout,
+  onManualSync,
   onUpdateSettings,
   onImportRecords,
   onClearAllRecords,
@@ -131,6 +153,94 @@ export function SettingsTab({
       {toast && <div className="settings-toast">{toast}</div>}
 
       <div className="cards-stack">
+        {/* 帳號與雲端同步（Google OAuth + Email + Cloudflare D1） */}
+        <section className="surface-card" id="card-account-sync">
+          <div className="settings-card-head">
+            <Cloud size={18} color="#3B7A6E" />
+            <h2>帳號與雲端同步（Cloudflare D1）</h2>
+          </div>
+
+          {user ? (
+            <div className="account-signed-box">
+              <div className="account-profile-row">
+                {user.avatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="account-avatar-img"
+                  />
+                ) : (
+                  <div className="account-avatar-fallback">
+                    {user.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="account-info">
+                  <div className="account-name">
+                    {user.name}
+                    <span className="provider-badge">
+                      {user.provider === 'google' ? 'Google 帳號' : 'Email 帳號'}
+                    </span>
+                  </div>
+                  <div className="account-email">{user.email}</div>
+                </div>
+              </div>
+
+              <div className="account-btn-row">
+                <button
+                  type="button"
+                  className="btn-sync-sm"
+                  onClick={() => {
+                    onManualSync();
+                    showToast('已觸發雲端資料同步');
+                  }}
+                  disabled={isSyncing}
+                >
+                  <RefreshCw size={14} className={isSyncing ? 'spin' : ''} />
+                  <span>{isSyncing ? '同步中…' : '立即同步'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-logout-sm"
+                  onClick={() => {
+                    onLogout();
+                    showToast('已登出帳號（本機紀錄仍保留）');
+                  }}
+                >
+                  <LogOut size={14} />
+                  <span>登出</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="account-guest-box">
+              <p className="settings-desc" style={{ marginBottom: 10 }}>
+                登入 <strong>Google 帳號</strong> 或 <strong>Email 帳號</strong>，即可將血壓紀錄自動備份至 Cloudflare D1 並在多台手機間同步。
+              </p>
+
+              <div className="auth-ready-badges">
+                <span className={`ready-chip ${authReady.db ? 'ok' : 'warn'}`}>
+                  {authReady.db ? '✓ D1 資料庫已連線' : '○ 尚未綁定 D1 (DB)'}
+                </span>
+                <span className={`ready-chip ${authReady.google ? 'ok' : 'warn'}`}>
+                  {authReady.google ? '✓ Google 登入已就緒' : '○ 尚未設定 Google OAuth'}
+                </span>
+              </div>
+
+              <button
+                id="btn-settings-open-auth"
+                type="button"
+                className="card-primary-cta"
+                style={{ marginTop: 10 }}
+                onClick={onOpenAuth}
+              >
+                <UserCircle2 size={18} />
+                <span>登入 / 註冊帳號（支援 Google）</span>
+              </button>
+            </div>
+          )}
+        </section>
+
         {/* AI 辨識服務狀態 */}
         <section className="surface-card">
           <div className="settings-card-head">

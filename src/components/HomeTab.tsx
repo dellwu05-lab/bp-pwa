@@ -25,7 +25,7 @@ import {
   computeMorningBedtimeComparison,
   computePercentages,
 } from '@/lib/bpClassification';
-import { BpLevel, BpRecord, BpThresholds, PulseLevel } from '@/lib/types';
+import { BpLevel, BpRecord, BpThresholds, ClientAuthUser, PulseLevel } from '@/lib/types';
 import { CapturedImage, captureElementAsPng } from '@/lib/screenshotExport';
 import { BpDualLineChart } from './charts/BpDualLineChart';
 import { MetricBarChart } from './charts/MetricBarChart';
@@ -34,6 +34,8 @@ interface HomeTabProps {
   records: BpRecord[];
   isSample: boolean;
   thresholds: BpThresholds;
+  user: ClientAuthUser | null;
+  onOpenAuth: () => void;
   onOpenAdd: () => void;
   onGoToLog: () => void;
   onCaptured: (img: CapturedImage) => void;
@@ -58,6 +60,8 @@ export function HomeTab({
   records,
   isSample,
   thresholds,
+  user,
+  onOpenAuth,
   onOpenAdd,
   onGoToLog,
   onCaptured,
@@ -121,7 +125,7 @@ export function HomeTab({
 
   return (
     <div className="page-container">
-      {/* 頂部時間區間切換列（近 7 天 / 近 30 天） */}
+      {/* 頂部時間區間切換列（近 7 天 / 近 30 天）+ 截圖分享 + 帳號頭像 */}
       <div className="home-range-bar" data-html2canvas-ignore="true">
         <div className="range-segment" role="tablist" aria-label="統計區間切換">
           <button
@@ -146,20 +150,40 @@ export function HomeTab({
           </button>
         </div>
 
-        <button
-          id="btn-home-export"
-          type="button"
-          className="share-pill-btn large"
-          onClick={handleExportHome}
-          disabled={isExporting}
-        >
-          {isExporting ? (
-            <Loader2 size={14} className="spin" />
-          ) : (
-            <Share2 size={14} />
-          )}
-          <span>截圖分享</span>
-        </button>
+        <div className="home-top-right">
+          <button
+            id="btn-home-export"
+            type="button"
+            className="share-pill-btn large"
+            onClick={handleExportHome}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <Loader2 size={14} className="spin" />
+            ) : (
+              <Share2 size={14} />
+            )}
+            <span>截圖分享</span>
+          </button>
+
+          <button
+            id="btn-home-account"
+            type="button"
+            className={`account-mini-btn ${user ? 'signed-in' : ''}`}
+            onClick={onOpenAuth}
+            aria-label={user ? `已登入：${user.name}` : '登入帳號'}
+            title={user ? `${user.name}（已雲端同步）` : '登入 / 註冊帳號'}
+          >
+            {user?.avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={user.avatarUrl} alt={user.name} className="account-mini-avatar" />
+            ) : user ? (
+              <span>{user.name.slice(0, 1).toUpperCase()}</span>
+            ) : (
+              <span>登入</span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* 可截圖匯出的主儀表板區域 */}
