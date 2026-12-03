@@ -7,6 +7,7 @@ const SETTINGS_KEY = 'bp_pwa_settings_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   thresholds: AHA_THRESHOLDS,
   showSampleWhenEmpty: true,
+  skin: 'classic',
 };
 
 /**

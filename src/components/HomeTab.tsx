@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   CalendarCheck2,
   Pill,
+  Palette,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -27,17 +28,33 @@ import {
   computeMorningBedtimeComparison,
   computePercentages,
 } from '@/lib/bpClassification';
-import { BpLevel, BpRecord, BpThresholds, ClientAuthUser, PulseLevel } from '@/lib/types';
+import {
+  BpLevel,
+  BpRecord,
+  BpThresholds,
+  ClientAuthUser,
+  PulseLevel,
+  SkinId,
+} from '@/lib/types';
 import { CapturedImage, captureElementAsPng } from '@/lib/screenshotExport';
 import { BpDualLineChart } from './charts/BpDualLineChart';
 import { MetricBarChart } from './charts/MetricBarChart';
+import {
+  CuteBearButtonPeek,
+  CuteBunnyTopper,
+  CutePeriodSticker,
+  OceanCardDroplets,
+  OceanPeriodArt,
+} from './SkinDecorations';
 
 interface HomeTabProps {
   records: BpRecord[];
   isSample: boolean;
   thresholds: BpThresholds;
+  skin: SkinId;
   user: ClientAuthUser | null;
   onOpenAuth: () => void;
+  onOpenSkinPicker: () => void;
   onOpenAdd: () => void;
   onGoToLog: () => void;
   onCaptured: (img: CapturedImage) => void;
@@ -62,8 +79,10 @@ export function HomeTab({
   records,
   isSample,
   thresholds,
+  skin,
   user,
   onOpenAuth,
+  onOpenSkinPicker,
   onOpenAdd,
   onGoToLog,
   onCaptured,
@@ -121,6 +140,7 @@ export function HomeTab({
         subtitle: isSample
           ? '目前顯示為範例示範數據'
           : `${rangeText}平均 ${avgSys}/${avgDia} mmHg · 心率 ${avgPulse} bpm`,
+        skin,
       });
       onCaptured(captured);
     } finally {
@@ -130,7 +150,7 @@ export function HomeTab({
 
   return (
     <div className="page-container">
-      {/* 頂部時間區間切換列（近 7 天 / 近 30 天）+ 截圖分享 + 帳號頭像 */}
+      {/* 頂部時間區間切換列（近 7 天 / 近 30 天）+ 風格切換 + 截圖分享 + 帳號頭像 */}
       <div className="home-range-bar" data-html2canvas-ignore="true">
         <div className="range-segment" role="tablist" aria-label="統計區間切換">
           <button
@@ -157,6 +177,17 @@ export function HomeTab({
 
         <div className="home-top-right">
           <button
+            id="btn-home-skin"
+            type="button"
+            className="skin-quick-btn"
+            onClick={onOpenSkinPicker}
+            aria-label="更換主題風格"
+            title="更換主題風格（Skin）"
+          >
+            <Palette size={15} />
+          </button>
+
+          <button
             id="btn-home-export"
             type="button"
             className="share-pill-btn large"
@@ -168,7 +199,7 @@ export function HomeTab({
             ) : (
               <Share2 size={14} />
             )}
-            <span>截圖分享</span>
+            <span>截圖</span>
           </button>
 
           <button
@@ -194,7 +225,10 @@ export function HomeTab({
       {/* 可截圖匯出的主儀表板區域 */}
       <div ref={captureRef} className="cards-stack">
         {/* 卡片 1：血壓雙折線圖 */}
-        <section className="surface-card">
+        <section className="surface-card bp-hero-card">
+          {skin === 'cute' && <CuteBunnyTopper />}
+          {skin === 'ocean' && <OceanCardDroplets />}
+
           {isSample && (
             <div className="sample-banner">
               <Info size={15} />
@@ -248,20 +282,23 @@ export function HomeTab({
             points={series}
             sysNormalMax={thresholds.sysNormalMax}
             diaLowMax={thresholds.diaLowMax}
+            skin={skin}
           />
 
-          <button
-            id="btn-card-add-bp"
-            type="button"
-            className="card-primary-cta"
-            onClick={onOpenAdd}
-            data-html2canvas-ignore="true"
-          >
-            <span className="cta-plus-circle">
-              <Plus size={14} strokeWidth={3} />
-            </span>
-            <span>添加血壓</span>
-          </button>
+          <div className="cta-peek-wrap" data-html2canvas-ignore="true">
+            {skin === 'cute' && <CuteBearButtonPeek />}
+            <button
+              id="btn-card-add-bp"
+              type="button"
+              className="card-primary-cta"
+              onClick={onOpenAdd}
+            >
+              <span className="cta-plus-circle">
+                <Plus size={14} strokeWidth={3} />
+              </span>
+              <span>添加血壓</span>
+            </button>
+          </div>
         </section>
 
         {/* 新增卡片 A：晨間 vs 睡前平均對比 */}
@@ -293,6 +330,8 @@ export function HomeTab({
             <div className="compare-grid">
               {/* 晨間面板 */}
               <div className="compare-panel morning">
+                {skin === 'ocean' && <OceanPeriodArt mode="morning" />}
+                {skin === 'cute' && <CutePeriodSticker mode="morning" />}
                 <div className="compare-panel-head">
                   <span className="compare-icon-badge morning">
                     <Sun size={15} />
@@ -334,6 +373,8 @@ export function HomeTab({
 
               {/* 睡前面板 */}
               <div className="compare-panel bedtime">
+                {skin === 'ocean' && <OceanPeriodArt mode="bedtime" />}
+                {skin === 'cute' && <CutePeriodSticker mode="bedtime" />}
                 <div className="compare-panel-head">
                   <span className="compare-icon-badge bedtime">
                     <Moon size={15} />
@@ -357,14 +398,23 @@ export function HomeTab({
                   <span
                     className="compare-level-tag"
                     style={{
-                      backgroundColor: BP_LEVEL_META[mbComparison.bedtime.level].softBg,
-                      color: BP_LEVEL_META[mbComparison.bedtime.level].textColor,
+                      backgroundColor:
+                        skin === 'ocean'
+                          ? 'rgba(255, 255, 255, 0.16)'
+                          : BP_LEVEL_META[mbComparison.bedtime.level].softBg,
+                      color:
+                        skin === 'ocean'
+                          ? '#EBF8FF'
+                          : BP_LEVEL_META[mbComparison.bedtime.level].textColor,
                     }}
                   >
                     <span
                       className="bucket-dot"
                       style={{
-                        backgroundColor: BP_LEVEL_META[mbComparison.bedtime.level].dotColor,
+                        backgroundColor:
+                          skin === 'ocean'
+                            ? '#8FE3FF'
+                            : BP_LEVEL_META[mbComparison.bedtime.level].dotColor,
                       }}
                     />
                     {BP_LEVEL_META[mbComparison.bedtime.level].label} · 心率{' '}

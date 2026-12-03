@@ -6,6 +6,7 @@ import {
   AuthReadyStatus,
   BpRecord,
   ClientAuthUser,
+  SkinId,
   TabId,
 } from '@/lib/types';
 import {
@@ -26,6 +27,8 @@ import { SettingsTab } from '@/components/SettingsTab';
 import { AddRecordModal } from '@/components/AddRecordModal';
 import { ExportPreviewModal } from '@/components/ExportPreviewModal';
 import { AuthModal } from '@/components/AuthModal';
+import { SkinPickerModal } from '@/components/SkinPickerModal';
+import { AppSkinBackground } from '@/components/SkinDecorations';
 
 const OAUTH_ERROR_MAP: Record<string, string> = {
   db_not_configured: '尚未綁定 Cloudflare D1 資料庫（變數名稱 DB），請於 Cloudflare 後台完成綁定。',
@@ -52,10 +55,17 @@ export default function BpAppPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [skinModalOpen, setSkinModalOpen] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<BpRecord | null>(null);
   const [capturedImage, setCapturedImage] = useState<CapturedImage | null>(null);
+
+  const activeSkin: SkinId = settings.skin || 'classic';
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-skin', activeSkin);
+  }, [activeSkin]);
 
   /**
    * 登入後與 Cloudflare D1 雙向合併同步（保留未上傳的本機訪客紀錄）
@@ -271,13 +281,16 @@ export default function BpAppPage() {
   };
 
   return (
-    <div className="app-viewport">
+    <div className="app-viewport" data-skin={activeSkin}>
       <main className="app-shell">
+        <AppSkinBackground skin={activeSkin} />
+
         {activeTab === 'home' && (
           <HomeTab
             records={homeRecords}
             isSample={useSampleOnHome}
             thresholds={settings.thresholds}
+            skin={activeSkin}
             user={user}
             onOpenAuth={() => {
               if (user) setActiveTab('settings');
@@ -286,6 +299,7 @@ export default function BpAppPage() {
                 setAuthModalOpen(true);
               }
             }}
+            onOpenSkinPicker={() => setSkinModalOpen(true)}
             onOpenAdd={openNewRecordModal}
             onGoToLog={() => setActiveTab('log')}
             onCaptured={setCapturedImage}
@@ -305,6 +319,7 @@ export default function BpAppPage() {
           <CalendarTab
             records={records}
             thresholds={settings.thresholds}
+            skin={activeSkin}
             onOpenAdd={openNewRecordModal}
             onEditRecord={openEditRecordModal}
             onCaptured={setCapturedImage}
@@ -334,6 +349,7 @@ export default function BpAppPage() {
 
         <BottomNav
           activeTab={activeTab}
+          skin={activeSkin}
           onSelectTab={setActiveTab}
           onOpenAdd={openNewRecordModal}
         />
@@ -363,6 +379,15 @@ export default function BpAppPage() {
           setAuthErrorMsg(null);
         }}
         onAuthSuccess={handleAuthSuccess}
+      />
+
+      <SkinPickerModal
+        isOpen={skinModalOpen}
+        currentSkin={activeSkin}
+        onSelectSkin={(nextSkin) =>
+          handleUpdateSettings({ ...settings, skin: nextSkin })
+        }
+        onClose={() => setSkinModalOpen(false)}
       />
 
       <ExportPreviewModal

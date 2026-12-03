@@ -2,27 +2,65 @@
 
 import React from 'react';
 import { ChartPoint } from '@/lib/bpClassification';
+import { SkinId } from '@/lib/types';
 
 interface BpDualLineChartProps {
   points: ChartPoint[];
   sysNormalMax: number;
   diaLowMax: number;
+  skin?: SkinId;
 }
+
+const CHART_PALETTE: Record<
+  SkinId,
+  { sys: string; dia: string; grid: string; axis: string; text: string }
+> = {
+  classic: {
+    sys: '#F48C2A',
+    dia: '#35C759',
+    grid: '#E5E9ED',
+    axis: '#C2C9D0',
+    text: '#374151',
+  },
+  ocean: {
+    sys: '#F08860',
+    dia: '#3CC07A',
+    grid: '#BBE4EE',
+    axis: '#8CC9D8',
+    text: '#16455E',
+  },
+  cute: {
+    sys: '#EB9680',
+    dia: '#85C7A8',
+    grid: '#F2E1E4',
+    axis: '#DEC4C9',
+    text: '#5A413B',
+  },
+  warm: {
+    sys: '#D6895B',
+    dia: '#89986A',
+    grid: '#EAE0D2',
+    axis: '#CBBCA9',
+    text: '#544337',
+  },
+};
 
 export function BpDualLineChart({
   points,
   sysNormalMax,
   diaLowMax,
+  skin = 'classic',
 }: BpDualLineChartProps) {
   const width = 340;
-  const height = 178;
+  const height = 182;
   const padLeft = 34;
   const padRight = 16;
-  const padTop = 22;
+  const padTop = 24;
   const padBottom = 26;
 
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
+  const palette = CHART_PALETTE[skin] || CHART_PALETTE.classic;
 
   const allVals = points.flatMap((p) => [p.sys, p.dia]);
   const maxData = allVals.length ? Math.max(...allVals) : 140;
@@ -57,6 +95,7 @@ export function BpDualLineChart({
     .join(' ');
 
   const bandTop = getY(Math.min(yMax, sysNormalMax));
+  const bandMid = getY(Math.min(yMax, Math.max(yMin, 90)));
   const bandBottom = getY(Math.max(yMin, diaLowMax));
 
   return (
@@ -68,19 +107,32 @@ export function BpDualLineChart({
         aria-label="收縮壓與舒張壓雙折線趨勢圖"
       >
         <defs>
-          <pattern
-            id="bpSafeStripe"
-            width="6"
-            height="4"
-            patternUnits="userSpaceOnUse"
-          >
+          <pattern id="bpSafeStripe" width="6" height="4" patternUnits="userSpaceOnUse">
             <rect width="6" height="4" fill="#EEF4EA" />
             <line x1="0" y1="2" x2="6" y2="2" stroke="#D7E5D0" strokeWidth="1.2" />
           </pattern>
+
+          <pattern id="oceanWavePattern" width="44" height="22" patternUnits="userSpaceOnUse">
+            <rect width="44" height="22" fill="#BBEAEF" fillOpacity="0.55" />
+            <path
+              d="M0,11 Q11,4 22,11 T44,11"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="2.2"
+              strokeOpacity="0.65"
+            />
+            <path
+              d="M0,20 Q11,14 22,20 T44,20"
+              fill="none"
+              stroke="#8FD6E1"
+              strokeWidth="1.5"
+              strokeOpacity="0.55"
+            />
+          </pattern>
         </defs>
 
-        {/* 安全血壓區間淺綠條紋背景 */}
-        {bandBottom > bandTop && (
+        {/* 背景安全區間帶（依 Skin 變化風格） */}
+        {skin === 'classic' && bandBottom > bandTop && (
           <rect
             x={padLeft}
             y={bandTop}
@@ -89,6 +141,63 @@ export function BpDualLineChart({
             fill="url(#bpSafeStripe)"
             rx="2"
           />
+        )}
+
+        {skin === 'ocean' && bandBottom > bandTop && (
+          <rect
+            x={padLeft}
+            y={bandTop}
+            width={plotW}
+            height={bandBottom - bandTop}
+            fill="url(#oceanWavePattern)"
+            rx="6"
+          />
+        )}
+
+        {skin === 'cute' && bandBottom > bandTop && (
+          <>
+            <rect
+              x={padLeft}
+              y={bandTop}
+              width={plotW}
+              height={Math.max(0, bandMid - bandTop)}
+              fill="#FDECEF"
+              rx="4"
+            />
+            <rect
+              x={padLeft}
+              y={bandMid}
+              width={plotW}
+              height={Math.max(0, bandBottom - bandMid)}
+              fill="#E9F6F0"
+              rx="4"
+            />
+            {/* 可愛風小星星與小愛心點綴 */}
+            <text x={width - 28} y={padTop + 6} fontSize="11" fill="#F2C85B">★</text>
+            <text x={width - 17} y={padTop + 18} fontSize="9" fill="#9BC3E6">✦</text>
+            <text x={padLeft + 6} y={bandBottom - 6} fontSize="10" fill="#F28F9E">♥</text>
+          </>
+        )}
+
+        {skin === 'warm' && bandBottom > bandTop && (
+          <>
+            <rect
+              x={padLeft}
+              y={bandTop}
+              width={plotW}
+              height={Math.max(0, bandMid - bandTop)}
+              fill="#F6E8D7"
+              rx="3"
+            />
+            <rect
+              x={padLeft}
+              y={bandMid}
+              width={plotW}
+              height={Math.max(0, bandBottom - bandMid)}
+              fill="#E9E9D8"
+              rx="3"
+            />
+          </>
         )}
 
         {/* 水平虛線網格與 Y 軸刻度 */}
@@ -101,7 +210,7 @@ export function BpDualLineChart({
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#E5E9ED"
+                stroke={palette.grid}
                 strokeDasharray="2 3"
                 strokeWidth="1"
               />
@@ -110,7 +219,7 @@ export function BpDualLineChart({
                 y={y + 3.5}
                 textAnchor="end"
                 fontSize="10.5"
-                fill="#4B5563"
+                fill={palette.text}
               >
                 {tick}
               </text>
@@ -124,7 +233,7 @@ export function BpDualLineChart({
           y1={padTop - 4}
           x2={padLeft}
           y2={padTop + plotH}
-          stroke="#C2C9D0"
+          stroke={palette.axis}
           strokeWidth="1"
         />
         <line
@@ -132,7 +241,7 @@ export function BpDualLineChart({
           y1={padTop + plotH}
           x2={width - padRight}
           y2={padTop + plotH}
-          stroke="#C2C9D0"
+          stroke={palette.axis}
           strokeWidth="1"
         />
 
@@ -142,7 +251,7 @@ export function BpDualLineChart({
             <path
               d={sysPath}
               fill="none"
-              stroke="#F48C2A"
+              stroke={palette.sys}
               strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -150,7 +259,7 @@ export function BpDualLineChart({
             <path
               d={diaPath}
               fill="none"
-              stroke="#35C759"
+              stroke={palette.dia}
               strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -171,49 +280,81 @@ export function BpDualLineChart({
             i === points.length - 1 ||
             (i % labelStep === 0 && points.length - 1 - i >= 2);
           const showVal = showXLabel;
+
           return (
             <g key={`${p.timestamp}-${i}`}>
               {showVal && (
                 <text
                   x={cx}
-                  y={cySys - (dense ? 8 : 11)}
+                  y={cySys - (dense ? 8 : 12)}
                   textAnchor="middle"
                   fontSize={dense ? '8.5' : '9.5'}
-                  fontWeight="500"
-                  fill="#374151"
+                  fontWeight="600"
+                  fill={palette.text}
                 >
                   {dense ? Math.round(p.sys) : p.sys.toFixed(1)}
                 </text>
               )}
-              <circle
-                cx={cx}
-                cy={cySys}
-                r={dense ? '3.6' : '5.6'}
-                fill="#FFFFFF"
-                stroke="#F48C2A"
-                strokeWidth={dense ? '2.4' : '3.4'}
-              />
+
+              {/* 收縮壓節點：海洋風使用珊瑚海星，其他使用圓點 */}
+              {skin === 'ocean' && !dense ? (
+                <g transform={`translate(${cx - 8}, ${cySys - 8})`}>
+                  <polygon
+                    points="8,0.5 10.2,5.3 15.5,5.9 11.4,9.4 12.6,14.6 8,11.9 3.4,14.6 4.6,9.4 0.5,5.9 5.8,5.3"
+                    fill="#F48B64"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.2"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ) : (
+                <circle
+                  cx={cx}
+                  cy={cySys}
+                  r={dense ? '3.6' : '5.6'}
+                  fill="#FFFFFF"
+                  stroke={palette.sys}
+                  strokeWidth={dense ? '2.4' : '3.4'}
+                />
+              )}
 
               {showVal && (
                 <text
                   x={cx}
-                  y={cyDia - (dense ? 8 : 11)}
+                  y={cyDia - (dense ? 8 : 12)}
                   textAnchor="middle"
                   fontSize={dense ? '8.5' : '9.5'}
-                  fontWeight="500"
-                  fill="#374151"
+                  fontWeight="600"
+                  fill={palette.text}
                 >
                   {dense ? Math.round(p.dia) : p.dia.toFixed(1)}
                 </text>
               )}
-              <circle
-                cx={cx}
-                cy={cyDia}
-                r={dense ? '3.6' : '5.6'}
-                fill="#FFFFFF"
-                stroke="#35C759"
-                strokeWidth={dense ? '2.4' : '3.4'}
-              />
+
+              {/* 舒張壓節點：海洋風使用貝殼，其他使用圓點 */}
+              {skin === 'ocean' && !dense ? (
+                <g transform={`translate(${cx - 7}, ${cyDia - 7})`}>
+                  <circle cx="7" cy="7" r="6.6" fill="#3CC07A" />
+                  <path
+                    d="M7,11.8 C3.6,10.5 2.4,6.8 3.8,4.3 C5.2,2.4 8.8,2.4 10.2,4.3 C11.6,6.8 10.4,10.5 7,11.8 Z"
+                    fill="#FCE6C9"
+                    stroke="#D9A87E"
+                    strokeWidth="0.9"
+                  />
+                  <line x1="7" y1="11.2" x2="5" y2="4.2" stroke="#D9A87E" strokeWidth="0.7" />
+                  <line x1="7" y1="11.2" x2="7" y2="3.6" stroke="#D9A87E" strokeWidth="0.7" />
+                  <line x1="7" y1="11.2" x2="9" y2="4.2" stroke="#D9A87E" strokeWidth="0.7" />
+                </g>
+              ) : (
+                <circle
+                  cx={cx}
+                  cy={cyDia}
+                  r={dense ? '3.6' : '5.6'}
+                  fill="#FFFFFF"
+                  stroke={palette.dia}
+                  strokeWidth={dense ? '2.4' : '3.4'}
+                />
+              )}
 
               {showXLabel && (
                 <text
@@ -221,7 +362,7 @@ export function BpDualLineChart({
                   y={height - 7}
                   textAnchor="middle"
                   fontSize={dense ? '9.5' : '10.5'}
-                  fill="#374151"
+                  fill={palette.text}
                 >
                   {p.label}
                 </text>
@@ -234,11 +375,11 @@ export function BpDualLineChart({
       {/* 圖例 */}
       <div className="dual-legend">
         <span className="dual-legend-item">
-          <span className="legend-line-dot" style={{ background: '#F48C2A' }} />
+          <span className="legend-line-dot" style={{ background: palette.sys }} />
           收縮壓
         </span>
         <span className="dual-legend-item">
-          <span className="legend-line-dot" style={{ background: '#35C759' }} />
+          <span className="legend-line-dot" style={{ background: palette.dia }} />
           舒張壓
         </span>
       </div>

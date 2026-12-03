@@ -2638,3 +2638,528 @@ body.is-capturing-screenshot .bottom-chrome {
 .compare-panel.med-after {
   background: #EEF6F0;
 }
+
+/* =========================================
+   Skin 主題風格切換器與三大風格樣式系統
+   1. 海洋與沙灘 (ocean)
+   2. 可愛風 (cute)
+   3. 溫馨風 (warm)
+   ========================================= */
+.skin-quick-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #D3E4E0;
+  background: #FFFFFF;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.skin-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.skin-option-card {
+  border: 2px solid #EAECEF;
+  background: #FFFFFF;
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.skin-option-card:active {
+  transform: scale(0.98);
+}
+
+.skin-option-active {
+  border-color: var(--primary);
+  box-shadow: 0 4px 14px rgba(59, 122, 110, 0.22);
+}
+
+.skin-preview-banner {
+  height: 62px;
+  padding: 10px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.skin-preview-emoji {
+  font-size: 24px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
+}
+
+.skin-swatches {
+  display: flex;
+  gap: 5px;
+}
+
+.skin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.skin-active-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.skin-option-body {
+  padding: 10px 11px 12px;
+}
+
+.skin-option-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.skin-option-desc {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.bp-hero-card {
+  position: relative;
+}
+
+.cta-peek-wrap {
+  position: relative;
+  margin-top: 6px;
+}
+
+.nav-shell-wrap {
+  position: relative;
+  pointer-events: auto;
+}
+
+.skin-bg-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 240px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.app-shell > .page-container {
+  position: relative;
+  z-index: 1;
+}
+
+/* 卡片內部季節小景定位 */
+.compare-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.compare-panel > *:not(.period-bg-svg):not(.cute-period-sticker) {
+  position: relative;
+  z-index: 1;
+}
+
+.period-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* =========================================
+   SKIN 1: 海洋與沙灘 (data-skin="ocean")
+   ========================================= */
+[data-skin='ocean'] {
+  --bg-page: #31A3B8;
+  --bg-card: rgba(232, 249, 253, 0.92);
+  --primary: #1B6B97;
+  --primary-dark: #135174;
+  --primary-soft: #C6ECF3;
+  --primary-soft-text: #155B7E;
+  --text-main: #103A52;
+  --text-secondary: #3E6C84;
+  --text-muted: #6C98AE;
+  --shadow-card: 0 8px 24px rgba(10, 68, 99, 0.16);
+}
+
+[data-skin='ocean'] .app-shell,
+html[data-skin='ocean'] body {
+  font-family: 'Zen Maru Gothic', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-skin='ocean'] .app-shell {
+  background: linear-gradient(180deg, #52C4C4 0%, #33A3BA 36%, #1D7BA2 74%, #14547D 100%);
+}
+
+[data-skin='ocean'] .surface-card,
+[data-skin='ocean'] .month-nav-card,
+[data-skin='ocean'] .faq-card,
+[data-skin='ocean'] .breathe-hero-card,
+[data-skin='ocean'] .bp-breathe-card,
+[data-skin='ocean'] .breathe-list-card,
+[data-skin='ocean'] .log-record-card {
+  background: linear-gradient(180deg, rgba(238, 251, 254, 0.94) 0%, rgba(213, 242, 249, 0.92) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+}
+
+[data-skin='ocean'] .sample-banner {
+  background: rgba(169, 224, 236, 0.55);
+  color: #144963;
+}
+
+[data-skin='ocean'] .range-segment {
+  background: linear-gradient(135deg, #F7E4C1 0%, #ECCB93 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+[data-skin='ocean'] .range-seg-btn {
+  color: #6E4F26;
+}
+
+[data-skin='ocean'] .range-seg-btn.active {
+  background: linear-gradient(135deg, #2B84B1 0%, #155983 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(17, 79, 118, 0.32);
+}
+
+[data-skin='ocean'] .share-pill-btn,
+[data-skin='ocean'] .skin-quick-btn,
+[data-skin='ocean'] .account-mini-btn:not(.signed-in) {
+  background: rgba(235, 251, 254, 0.9);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #145275;
+}
+
+[data-skin='ocean'] .hero-num {
+  color: #103A52;
+}
+
+[data-skin='ocean'] .card-primary-cta {
+  background: linear-gradient(135deg, #2C88B5 0%, #13517A 100%);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 18px rgba(13, 66, 102, 0.32), inset 0 2px 6px rgba(162, 235, 255, 0.4);
+}
+
+[data-skin='ocean'] .fab-add-btn {
+  background: linear-gradient(135deg, #62C3DA 0%, #237CA7 100%);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 22px rgba(13, 66, 102, 0.36), inset 0 2px 5px rgba(255, 255, 255, 0.55);
+}
+
+[data-skin='ocean'] .compare-panel.morning {
+  background: linear-gradient(180deg, #FDE2AA 0%, #FEF3D2 62%, #B4E6E6 100%);
+}
+
+[data-skin='ocean'] .compare-panel.bedtime {
+  background: linear-gradient(180deg, #102B48 0%, #1B466E 70%, #26618A 100%);
+  color: #FFFFFF;
+}
+
+[data-skin='ocean'] .compare-panel.bedtime .compare-period-name,
+[data-skin='ocean'] .compare-panel.bedtime .compare-bp-value strong {
+  color: #FFFFFF;
+}
+
+[data-skin='ocean'] .compare-panel.bedtime .compare-count,
+[data-skin='ocean'] .compare-panel.bedtime .compare-bp-value span {
+  color: #BDE0F5;
+}
+
+[data-skin='ocean'] .compare-panel.bedtime .compare-icon-badge.bedtime {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFF3C2;
+}
+
+[data-skin='ocean'] .page-title {
+  color: #FFFFFF;
+  text-shadow: 0 2px 8px rgba(12, 62, 92, 0.25);
+}
+
+[data-skin='ocean'] .page-subtitle {
+  color: #E2F7FB;
+}
+
+[data-skin='ocean'] .ocean-nav-decor {
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: -14px;
+  height: 86px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-skin='ocean'] .floating-nav {
+  position: relative;
+  z-index: 1;
+  background: rgba(252, 240, 217, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+[data-skin='ocean'] .nav-item-active {
+  background: rgba(255, 255, 255, 0.72);
+  color: #134E72;
+}
+
+/* 海洋水滴微光 */
+.ocean-droplets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.ocean-droplets .drop {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95), rgba(145, 224, 240, 0.35));
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.ocean-droplets .d1 { width: 10px; height: 10px; top: 58px; left: 10px; }
+.ocean-droplets .d2 { width: 14px; height: 14px; top: 106px; right: 12px; }
+.ocean-droplets .d3 { width: 7px; height: 7px; top: 124px; right: 18px; }
+.ocean-droplets .d4 { width: 9px; height: 9px; top: 76px; left: 112px; }
+
+/* =========================================
+   SKIN 2: 可愛風 (data-skin="cute")
+   ========================================= */
+[data-skin='cute'] {
+  --bg-page: #FDE8EC;
+  --bg-card: #FFFFFF;
+  --primary: #EC8F7B;
+  --primary-dark: #DD7B67;
+  --primary-soft: #FBECEF;
+  --primary-soft-text: #8C5C54;
+  --text-main: #4A3531;
+  --text-secondary: #866B65;
+  --text-muted: #B29994;
+  --radius-card: 26px;
+  --shadow-card: 0 6px 20px rgba(214, 152, 152, 0.14);
+}
+
+[data-skin='cute'] .app-shell,
+html[data-skin='cute'] body {
+  font-family: 'Zen Maru Gothic', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-skin='cute'] .app-shell {
+  background: linear-gradient(180deg, #FDE4E9 0%, #FEF2EA 48%, #FBF0E1 100%);
+}
+
+[data-skin='cute'] .bp-hero-card {
+  margin-top: 22px;
+}
+
+.cute-bunny-topper {
+  position: absolute;
+  top: -39px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cute-bear-peek {
+  position: absolute;
+  top: -22px;
+  right: 16px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cute-period-sticker {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.94;
+}
+
+[data-skin='cute'] .sample-banner {
+  background: #FBECEF;
+  color: #6B4D47;
+}
+
+[data-skin='cute'] .range-segment {
+  background: #FDF2F4;
+  border: 1.5px solid #F7D8DF;
+}
+
+[data-skin='cute'] .range-seg-btn.active {
+  background: #8CC4C8;
+  color: #FFFFFF;
+}
+
+[data-skin='cute'] .hero-num {
+  color: #4A3531;
+}
+
+[data-skin='cute'] .card-primary-cta {
+  background: linear-gradient(135deg, #F29B87 0%, #E78471 100%);
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(231, 132, 113, 0.34);
+}
+
+[data-skin='cute'] .fab-add-btn {
+  background: linear-gradient(135deg, #95CBD0 0%, #7BB8BE 100%);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(123, 184, 190, 0.38);
+}
+
+[data-skin='cute'] .compare-panel.morning {
+  background: #FFF8E6;
+  border: 1px solid #F6E9C8;
+}
+
+[data-skin='cute'] .compare-panel.bedtime {
+  background: #EEF1FB;
+  border: 1px solid #DFE5F8;
+}
+
+[data-skin='cute'] .floating-nav {
+  background: #FFFFFF;
+  border: 2px solid #FBE3E8;
+  box-shadow: 0 8px 24px rgba(214, 152, 152, 0.22);
+}
+
+[data-skin='cute'] .nav-item-active {
+  background: #FDECEF;
+  color: #D87062;
+}
+
+.cute-nav-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cute-float-heart {
+  position: absolute;
+  font-size: 13px;
+}
+
+.cute-float-heart.h1 { top: -10px; left: 10px; color: #F28F9E; }
+.cute-float-heart.h2 { top: -11px; left: 42%; color: #95C6E2; }
+.cute-float-heart.h3 { bottom: 6px; right: 6px; color: #F3A289; }
+
+/* =========================================
+   SKIN 3: 溫馨風 (data-skin="warm")
+   ========================================= */
+[data-skin='warm'] {
+  --bg-page: #F6EFE3;
+  --bg-card: #FFFDF9;
+  --primary: #B55B3E;
+  --primary-dark: #9B4A30;
+  --primary-soft: #F1E7D8;
+  --primary-soft-text: #7A5C49;
+  --text-main: #3D2E25;
+  --text-secondary: #7C695B;
+  --text-muted: #A69486;
+  --radius-card: 24px;
+  --shadow-card: 0 4px 16px rgba(139, 108, 79, 0.09);
+}
+
+[data-skin='warm'] .app-shell {
+  background: linear-gradient(180deg, #F8F2E7 0%, #F2E8D8 100%);
+}
+
+[data-skin='warm'] .surface-card,
+[data-skin='warm'] .month-nav-card,
+[data-skin='warm'] .faq-card,
+[data-skin='warm'] .breathe-hero-card,
+[data-skin='warm'] .bp-breathe-card,
+[data-skin='warm'] .breathe-list-card,
+[data-skin='warm'] .log-record-card {
+  background: #FFFDF9;
+  border: 1px solid #EDE2D2;
+}
+
+[data-skin='warm'] .sample-banner {
+  background: #EFE6D7;
+  color: #695446;
+}
+
+[data-skin='warm'] .range-segment {
+  background: #FFFBF4;
+  border: 1.5px solid #CCA893;
+}
+
+[data-skin='warm'] .range-seg-btn.active {
+  background: #C4785B;
+  color: #FFFFFF;
+}
+
+[data-skin='warm'] .range-tag-inline {
+  background: #7D936B;
+  color: #FFFFFF;
+}
+
+[data-skin='warm'] .hero-num {
+  color: #B88B4A;
+}
+
+[data-skin='warm'] .card-primary-cta {
+  background: #B55B3E;
+  border-radius: 999px;
+}
+
+[data-skin='warm'] .fab-add-btn {
+  background: #B55B3E;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(181, 91, 62, 0.34);
+}
+
+[data-skin='warm'] .compare-panel.morning {
+  background: #F8F1E3;
+}
+
+[data-skin='warm'] .compare-panel.bedtime {
+  background: #EFEAE1;
+}
+
+[data-skin='warm'] .floating-nav {
+  background: rgba(238, 228, 213, 0.94);
+  border: 1px solid #E2D4C0;
+}
+
+[data-skin='warm'] .nav-item-active {
+  background: #DFD0BA;
+  color: #3D2E25;
+}

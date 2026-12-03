@@ -19,12 +19,13 @@ import {
   formatDateKey,
   formatTimeZh,
 } from '@/lib/bpClassification';
-import { BpLevel, BpRecord, BpThresholds } from '@/lib/types';
+import { BpLevel, BpRecord, BpThresholds, SkinId } from '@/lib/types';
 import { CapturedImage, captureElementAsPng } from '@/lib/screenshotExport';
 
 interface CalendarTabProps {
   records: BpRecord[];
   thresholds: BpThresholds;
+  skin: SkinId;
   onOpenAdd: () => void;
   onEditRecord: (record: BpRecord) => void;
   onCaptured: (img: CapturedImage) => void;
@@ -50,6 +51,7 @@ const WEEKDAYS_ZH = ['週日', '週一', '週二', '週三', '週四', '週五',
 export function CalendarTab({
   records,
   thresholds,
+  skin,
   onOpenAdd,
   onEditRecord,
   onCaptured,
@@ -183,6 +185,7 @@ export function CalendarTab({
           monthStats.avgSys && monthStats.avgDia
             ? `月平均 ${monthStats.avgSys}/${monthStats.avgDia} mmHg`
             : '本月血壓追蹤月曆',
+        skin,
       });
       onCaptured(captured);
     } finally {

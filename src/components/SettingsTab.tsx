@@ -17,6 +17,7 @@ import {
   Cloud,
   FileText,
   Bell,
+  Palette,
 } from 'lucide-react';
 import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
 import { exportBackupJson, exportRecordsToCsv } from '@/lib/storage';
@@ -24,6 +25,7 @@ import {
   download722CalendarReminders,
   openDoctorSummaryReport,
 } from '@/lib/doctorReport';
+import { SkinGrid } from './SkinPickerModal';
 import {
   AppSettings,
   AuthReadyStatus,
@@ -245,6 +247,24 @@ export function SettingsTab({
               </button>
             </div>
           )}
+        </section>
+
+        {/* 外觀主題風格（Skin） */}
+        <section className="surface-card" id="card-skin-settings">
+          <div className="settings-card-head">
+            <Palette size={18} color="var(--primary)" />
+            <h2>外觀主題風格（Skin）</h2>
+          </div>
+          <p className="settings-desc">
+            點擊即可切換全站配色、圖表插畫點綴與字體風格，並自動隨帳號雲端同步。
+          </p>
+          <SkinGrid
+            currentSkin={settings.skin || 'classic'}
+            onSelectSkin={(nextSkin) => {
+              onUpdateSettings({ ...settings, skin: nextSkin });
+              showToast('已套用新主題風格');
+            }}
+          />
         </section>
 
         {/* AI 辨識服務狀態 */}
