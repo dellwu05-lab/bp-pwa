@@ -111,7 +111,16 @@ export function CalendarTab({
       isFuture: boolean;
     }> = [];
 
-    const todayKey = formatDateKey(today);
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const todayEndTs = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      23,
+      59,
+      59
+    ).getTime();
 
     for (let i = 0; i < 42; i++) {
       let dt: Date;
@@ -135,7 +144,7 @@ export function CalendarTab({
         dayNum: dt.getDate(),
         inCurrentMonth,
         isToday: key === todayKey,
-        isFuture: dt.getTime() > new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59).getTime(),
+        isFuture: dt.getTime() > todayEndTs,
       });
     }
 

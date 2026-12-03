@@ -33,10 +33,12 @@ export default function BpAppPage() {
 
   // 初始化載入本地儲存資料並註冊 PWA Service Worker
   useEffect(() => {
-    setRecords(loadRecords());
-    setSettings(loadSettings());
-    setSampleRecords(getSampleRecords());
-    setHydrated(true);
+    queueMicrotask(() => {
+      setRecords(loadRecords());
+      setSettings(loadSettings());
+      setSampleRecords(getSampleRecords());
+      setHydrated(true);
+    });
 
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});

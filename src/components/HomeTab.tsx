@@ -70,7 +70,7 @@ export function HomeTab({
   const [infoTip, setInfoTip] = useState<string | null>(null);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
 
   const series = mounted ? buildHomeSeries(records, range) : [];
