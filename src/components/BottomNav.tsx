@@ -5,12 +5,12 @@ import {
   Home,
   ClipboardList,
   Calendar,
-  Wind,
   Settings,
   Plus,
 } from 'lucide-react';
 import { SkinId, TabId } from '@/lib/types';
 import { OceanBottomBeachArt } from './SkinDecorations';
+import { BreathFeatherIcon } from './BreathFeatherIcon';
 
 interface BottomNavProps {
   activeTab: TabId;
@@ -27,7 +27,7 @@ const NAV_ITEMS: Array<{
   { id: 'home', label: '首頁', Icon: Home },
   { id: 'log', label: '日誌', Icon: ClipboardList },
   { id: 'calendar', label: '日曆', Icon: Calendar },
-  { id: 'breathe', label: '呼吸', Icon: Wind },
+  { id: 'breathe', label: '呼吸', Icon: BreathFeatherIcon },
   { id: 'settings', label: '設置', Icon: Settings },
 ];
 

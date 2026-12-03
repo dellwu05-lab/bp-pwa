@@ -2,12 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
   ChevronRight,
-  Wind,
   Moon,
   Sparkles,
-  HeartPulse,
   CloudSun,
   Target,
   Sun,
@@ -20,16 +17,16 @@ import {
 } from 'lucide-react';
 import { BREATHING_EXERCISES } from '@/lib/breathingData';
 import { BreathingExercise } from '@/lib/types';
+import { BreathFeatherIcon } from './BreathFeatherIcon';
 
 function ExerciseIcon({ type, color }: { type: BreathingExercise['iconType']; color: string }) {
   const props = { size: 22, color, strokeWidth: 2 };
   switch (type) {
     case 'lungs':
-      return <HeartPulse {...props} />;
+    case 'breeze':
+      return <BreathFeatherIcon size={24} color={color} strokeWidth={1.9} />;
     case 'moon':
       return <Moon {...props} />;
-    case 'breeze':
-      return <Wind {...props} />;
     case 'meditate':
       return <Sparkles {...props} />;
     case 'relax':
@@ -174,7 +171,7 @@ export function BreatheTab() {
         onClick={() => setShowScience((v) => !v)}
       >
         <div className="breathe-hero-icon">
-          <Activity size={24} color="#3B7A6E" />
+          <BreathFeatherIcon size={26} color="var(--primary)" strokeWidth={1.9} />
         </div>
         <div className="breathe-hero-text">
           <div className="breathe-hero-title">在幾分鐘內平穩血壓</div>
@@ -191,7 +188,7 @@ export function BreatheTab() {
 
       {/* 血壓練習橫向卡片 */}
       <div className="section-heading-row">
-        <HeartPulse size={17} color="#3B7A6E" />
+        <BreathFeatherIcon size={19} color="var(--primary)" strokeWidth={2} />
         <h2 className="section-heading">血壓練習</h2>
       </div>
 
@@ -221,7 +218,7 @@ export function BreatheTab() {
 
       {/* 一般呼吸練習縱向清單 */}
       <div className="section-heading-row">
-        <Wind size={17} color="#3B7A6E" />
+        <BreathFeatherIcon size={19} color="var(--primary)" strokeWidth={2} />
         <h2 className="section-heading">呼吸練習</h2>
       </div>
 
