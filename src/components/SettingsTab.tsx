@@ -245,7 +245,7 @@ export function SettingsTab({
         <section className="surface-card">
           <div className="settings-card-head">
             <Sparkles size={18} color="#3B7A6E" />
-            <h2>AI 血壓計拍照辨識（Gemini 2.5 Flash）</h2>
+            <h2>AI 血壓計拍照辨識（Gemini 3.5 Flash Lite）</h2>
           </div>
 
           <div

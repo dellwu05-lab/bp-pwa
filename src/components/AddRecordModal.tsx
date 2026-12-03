@@ -284,7 +284,7 @@ export function AddRecordModal({
             )}
             <div className="scanning-status">
               <Sparkles size={18} className="spin-pulse" />
-              <span>正在使用 Gemini 2.5 Flash 解析血壓計數值…</span>
+              <span>正在使用 Gemini 3.5 Flash Lite 解析血壓計數值…</span>
             </div>
             <p className="scanning-hint">正在讀取收縮壓 (SYS)、舒張壓 (DIA) 與心率 (PULSE)</p>
           </div>

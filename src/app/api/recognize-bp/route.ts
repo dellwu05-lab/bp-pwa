@@ -18,6 +18,11 @@ async function getGeminiApiKey(): Promise<string> {
   return '';
 }
 
+const PREFERRED_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+];
+
 /**
  * GET /api/recognize-bp — 提供設置頁檢查 Gemini API Key 是否已正確設定
  */
@@ -26,15 +31,15 @@ export async function GET() {
   const configured = Boolean(apiKey);
   return NextResponse.json({
     configured,
-    model: 'gemini-2.5-flash',
+    model: PREFERRED_MODELS[0],
     message: configured
-      ? '後端 Gemini 2.5 Flash 血壓計辨識服務已就緒'
+      ? `後端 Gemini AI（${PREFERRED_MODELS[0]}）血壓計辨識服務已就緒`
       : '尚未偵測到 GEMINI_API_KEY，請確認已新增於 Cloudflare Worker「Settings → Variables and Secrets（執行期變數）」',
   });
 }
 
 /**
- * POST /api/recognize-bp — 接收前端壓縮後的血壓計螢幕照片 Base64，呼叫 gemini-2.5-flash 解析 SYS / DIA / PULSE
+ * POST /api/recognize-bp — 接收前端壓縮後的血壓計螢幕照片 Base64，呼叫 Gemini Vision 解析 SYS / DIA / PULSE
  */
 export async function POST(request: NextRequest) {
   try {
@@ -76,62 +81,81 @@ export async function POST(request: NextRequest) {
 - 若某個數字模糊、被反光遮擋或畫面中不存在血壓計，請將該欄位設為 null，將 confidence 設為 "low"，並在 note 中以繁體中文簡短說明原因（例如「畫面模糊或未偵測到血壓計螢幕，請重新對焦拍攝」）。
 - 絕不可憑空猜測不存在的數值。`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: prompt },
+    let response = null;
+    let lastError: unknown = null;
+
+    for (const modelName of PREFERRED_MODELS) {
+      try {
+        response = await ai.models.generateContent({
+          model: modelName,
+          contents: [
             {
-              inlineData: {
-                mimeType: mimeType || 'image/jpeg',
-                data: imageBase64,
-              },
+              role: 'user',
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: mimeType || 'image/jpeg',
+                    data: imageBase64,
+                  },
+                },
+              ],
             },
           ],
-        },
-      ],
-      config: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            sys: {
-              type: Type.INTEGER,
-              nullable: true,
-              description: '收縮壓 mmHg（若無法辨識則為 null）',
-            },
-            dia: {
-              type: Type.INTEGER,
-              nullable: true,
-              description: '舒張壓 mmHg（若無法辨識則為 null）',
-            },
-            pulse: {
-              type: Type.INTEGER,
-              nullable: true,
-              description: '心率 bpm（若無法辨識則為 null）',
-            },
-            confidence: {
-              type: Type.STRING,
-              enum: ['high', 'medium', 'low'],
-              description: '整體辨識信心度',
-            },
-            unitDetected: {
-              type: Type.STRING,
-              enum: ['mmHg', 'kPa', 'unknown'],
-              description: '血壓計螢幕偵測到的單位',
-            },
-            note: {
-              type: Type.STRING,
-              description: '繁體中文簡短辨識說明或重拍建議',
+          config: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                sys: {
+                  type: Type.INTEGER,
+                  nullable: true,
+                  description: '收縮壓 mmHg（若無法辨識則為 null）',
+                },
+                dia: {
+                  type: Type.INTEGER,
+                  nullable: true,
+                  description: '舒張壓 mmHg（若無法辨識則為 null）',
+                },
+                pulse: {
+                  type: Type.INTEGER,
+                  nullable: true,
+                  description: '心率 bpm（若無法辨識則為 null）',
+                },
+                confidence: {
+                  type: Type.STRING,
+                  enum: ['high', 'medium', 'low'],
+                  description: '整體辨識信心度',
+                },
+                unitDetected: {
+                  type: Type.STRING,
+                  enum: ['mmHg', 'kPa', 'unknown'],
+                  description: '血壓計螢幕偵測到的單位',
+                },
+                note: {
+                  type: Type.STRING,
+                  description: '繁體中文簡短辨識說明或重拍建議',
+                },
+              },
+              required: ['sys', 'dia', 'pulse', 'confidence', 'unitDetected', 'note'],
             },
           },
-          required: ['sys', 'dia', 'pulse', 'confidence', 'unitDetected', 'note'],
-        },
-      },
-    });
+        });
+        break;
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('no longer available')) {
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    if (!response) {
+      throw lastError || new Error('無可用的 Gemini 視覺辨識模型');
+    }
 
     const rawText = response.text;
     if (!rawText) {
