@@ -16,5 +16,12 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "bp-pwa"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bp-pwa-db",
+      "database_id": "710cbf8c-20ff-4db7-9471-71e9f5141070"
+    }
   ]
 }
