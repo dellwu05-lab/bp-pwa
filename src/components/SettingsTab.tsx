@@ -15,9 +15,15 @@ import {
   LogOut,
   RefreshCw,
   Cloud,
+  FileText,
+  Bell,
 } from 'lucide-react';
 import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
 import { exportBackupJson, exportRecordsToCsv } from '@/lib/storage';
+import {
+  download722CalendarReminders,
+  openDoctorSummaryReport,
+} from '@/lib/doctorReport';
 import {
   AppSettings,
   AuthReadyStatus,
@@ -346,6 +352,52 @@ export function SettingsTab({
           </div>
 
           <div className="settings-action-list">
+            <button
+              id="btn-doctor-pdf"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => {
+                if (records.length === 0) {
+                  showToast('目前尚無真實紀錄可產生就診摘要');
+                  return;
+                }
+                openDoctorSummaryReport(records, thresholds, user);
+                showToast('已開啟 A4 醫師就診摘要（可列印或另存 PDF）');
+              }}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <FileText size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">醫師就診摘要報表（列印 / 存 PDF）</div>
+                  <div className="settings-row-sub">彙整近 30 筆紀錄、早晚與服藥對比、722 達標率</div>
+                </div>
+              </div>
+              <Download size={17} color="#6B7280" />
+            </button>
+
+            <button
+              id="btn-722-ics"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => {
+                download722CalendarReminders();
+                showToast('已下載 722 早晚提醒（.ics），點開即可加入手機行事曆');
+              }}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <Bell size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">匯出 722 早晚量測行事曆提醒</div>
+                  <div className="settings-row-sub">一鍵加入每日 07:30 晨間與 22:00 睡前提醒（iOS / Android）</div>
+                </div>
+              </div>
+              <Download size={17} color="#6B7280" />
+            </button>
+
             <button
               id="btn-export-csv"
               type="button"

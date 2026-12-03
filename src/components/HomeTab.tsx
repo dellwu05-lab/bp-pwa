@@ -12,6 +12,7 @@ import {
   Moon,
   CheckCircle2,
   CalendarCheck2,
+  Pill,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -22,6 +23,7 @@ import {
   classifyPulse,
   classifySys,
   compute722Progress,
+  computeMedicationComparison,
   computeMorningBedtimeComparison,
   computePercentages,
 } from '@/lib/bpClassification';
@@ -80,6 +82,9 @@ export function HomeTab({
   const series = mounted ? buildHomeSeries(records, range) : [];
   const mbComparison = mounted
     ? computeMorningBedtimeComparison(records, range, thresholds)
+    : null;
+  const medComparison = mounted
+    ? computeMedicationComparison(records, range, thresholds)
     : null;
   const progress722 = mounted ? compute722Progress(records) : null;
 
@@ -380,6 +385,76 @@ export function HomeTab({
             )}
           </section>
         )}
+
+        {/* 新增卡片：服藥前 vs 服藥後對比 */}
+        {medComparison &&
+          (medComparison.beforeMed.count > 0 || medComparison.afterMed.count > 0) && (
+            <section className="surface-card" id="card-med-comparison">
+              <div className="card-top-row" style={{ marginBottom: 12 }}>
+                <div className="card-title-group">
+                  <Pill size={17} color="#3B7A6E" />
+                  <h2 className="card-title">服藥前後對比</h2>
+                </div>
+                <span className="subtle-range-pill">
+                  {range === '7d' ? '近 7 天' : '近 30 天'}
+                </span>
+              </div>
+
+              <div className="compare-grid">
+                <div className="compare-panel med-before">
+                  <div className="compare-panel-head">
+                    <span className="compare-period-name">服藥前</span>
+                    <span className="compare-count">
+                      {medComparison.beforeMed.count} 次
+                    </span>
+                  </div>
+                  <div className="compare-bp-value">
+                    {medComparison.beforeMed.avgSys !== null ? (
+                      <>
+                        <strong>
+                          {medComparison.beforeMed.avgSys}/{medComparison.beforeMed.avgDia}
+                        </strong>
+                        <span> mmHg</span>
+                      </>
+                    ) : (
+                      <span className="compare-empty">尚無紀錄</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="compare-panel med-after">
+                  <div className="compare-panel-head">
+                    <span className="compare-period-name">服藥後</span>
+                    <span className="compare-count">
+                      {medComparison.afterMed.count} 次
+                    </span>
+                  </div>
+                  <div className="compare-bp-value">
+                    {medComparison.afterMed.avgSys !== null ? (
+                      <>
+                        <strong>
+                          {medComparison.afterMed.avgSys}/{medComparison.afterMed.avgDia}
+                        </strong>
+                        <span> mmHg</span>
+                      </>
+                    ) : (
+                      <span className="compare-empty">尚無紀錄</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {medComparison.sysDelta !== null && (
+                <div className="compare-insight">
+                  {medComparison.sysDelta < 0
+                    ? `服藥後收縮壓平均下降 ${Math.abs(medComparison.sysDelta)} mmHg，可於回診時提供醫師評估藥效。`
+                    : medComparison.sysDelta === 0
+                    ? '服藥前後收縮壓平均維持一致，請持續依醫囑定時服藥追蹤。'
+                    : `服藥後收縮壓平均高出 ${medComparison.sysDelta} mmHg，可能受量測時段活動影響，建議多累積紀錄供醫師參考。`}
+                </div>
+              )}
+            </section>
+          )}
 
         {/* 新增卡片 B：722 居家血壓達成進度 */}
         {progress722 && (

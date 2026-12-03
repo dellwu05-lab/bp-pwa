@@ -173,6 +173,8 @@ export function LogTab({
                               <span className="log-pulse">
                                 <Heart size={12} /> {rec.pulse} bpm
                               </span>
+                              <span className="meta-sep">·</span>
+                              <span>脈壓差 {Math.max(0, rec.sys - rec.dia)}</span>
                               {rec.source === 'camera' && (
                                 <>
                                   <span className="meta-sep">·</span>

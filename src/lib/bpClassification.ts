@@ -443,3 +443,57 @@ export function buildMonthDaySummaries(
 
   return summaries;
 }
+
+export interface MedicationComparison {
+  beforeMed: PeriodSummary;
+  afterMed: PeriodSummary;
+  sysDelta: number | null; // afterMed - beforeMed (負值代表下降)
+}
+
+export function computeMedicationComparison(
+  records: BpRecord[],
+  range: ChartRange,
+  thresholds: BpThresholds
+): MedicationComparison {
+  const days = range === '7d' ? 7 : 30;
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const inWindow = records.filter((r) => new Date(r.timestamp).getTime() >= cutoff);
+  const pool = inWindow.length > 0 ? inWindow : records;
+
+  const summarize = (list: BpRecord[]): PeriodSummary => {
+    if (list.length === 0) {
+      return { count: 0, avgSys: null, avgDia: null, avgPulse: null, level: null };
+    }
+    const avgSys = Math.round(list.reduce((s, r) => s + r.sys, 0) / list.length);
+    const avgDia = Math.round(list.reduce((s, r) => s + r.dia, 0) / list.length);
+    const avgPulse = Math.round(list.reduce((s, r) => s + r.pulse, 0) / list.length);
+    return {
+      count: list.length,
+      avgSys,
+      avgDia,
+      avgPulse,
+      level: classifyBpOverall(avgSys, avgDia, thresholds),
+    };
+  };
+
+  const beforeMed = summarize(pool.filter((r) => r.tags.includes('before_med')));
+  const afterMed = summarize(pool.filter((r) => r.tags.includes('after_med')));
+  const sysDelta =
+    beforeMed.avgSys !== null && afterMed.avgSys !== null
+      ? afterMed.avgSys - beforeMed.avgSys
+      : null;
+
+  return { beforeMed, afterMed, sysDelta };
+}
+
+export function computePulsePressure(sys: number, dia: number): number {
+  return Math.max(0, Math.round(sys - dia));
+}
+
+export function computeMeanArterialPressure(sys: number, dia: number): number {
+  return Math.round(dia + (sys - dia) / 3);
+}
+
+export function isHypertensiveCrisis(sys: number, dia: number): boolean {
+  return sys >= 180 || dia >= 120;
+}

@@ -2485,3 +2485,156 @@ body.is-capturing-screenshot .bottom-chrome {
   background: #F4F5F7;
   color: #6B7280;
 }
+
+/* =========================================
+   Phase 3 & 4：722 連量 2 次、危象警語、服藥對比樣式
+   ========================================= */
+.tag-722-pill {
+  font-size: 11px;
+  font-weight: 700;
+  background: #E8F1EF;
+  color: var(--primary);
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.dual-722-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dual-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.dual-step-pill {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: #F2F4F6;
+  color: #8A94A0;
+}
+
+.dual-step-pill.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.dual-step-pill.done {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dual-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dual-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14.5px;
+  color: var(--text-main);
+}
+
+.dual-cam-btn {
+  border: 1px solid #C9DFDA;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.dual-rest-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.rest-timer-circle {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  border: 3px solid var(--primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.rest-timer-circle strong {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-timer-circle span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--primary-soft-text);
+}
+
+.dual-rest-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4B5563;
+}
+
+.dual-summary-chip {
+  background: #F1F6F5;
+  color: #365A53;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.crisis-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FDECEC;
+  border: 1.5px solid #F2B5B7;
+  color: #9E1F24;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.crisis-alert-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.crisis-alert-box p {
+  margin: 3px 0 0;
+}
+
+.compare-panel.med-before {
+  background: #F1F6F5;
+}
+
+.compare-panel.med-after {
+  background: #EEF6F0;
+}
