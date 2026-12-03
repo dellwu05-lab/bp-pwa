@@ -1,17 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI, Type } from '@google/genai';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
+async function getGeminiApiKey(): Promise<string> {
+  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10) {
+    return process.env.GEMINI_API_KEY.trim();
+  }
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    const cfKey = (ctx?.env as Record<string, unknown> | undefined)?.GEMINI_API_KEY;
+    if (typeof cfKey === 'string' && cfKey.trim().length > 10) {
+      return cfKey.trim();
+    }
+  } catch {
+    // 非 Cloudflare Workers 環境（如本機 next dev）略過
+  }
+  return '';
+}
 
 /**
  * GET /api/recognize-bp — 提供設置頁檢查 Gemini API Key 是否已正確設定
  */
 export async function GET() {
-  const configured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10);
+  const apiKey = await getGeminiApiKey();
+  const configured = Boolean(apiKey);
   return NextResponse.json({
     configured,
     model: 'gemini-2.5-flash',
     message: configured
       ? '後端 Gemini 2.5 Flash 血壓計辨識服務已就緒'
-      : '尚未設定 GEMINI_API_KEY 環境變數，請於伺服器端 .env.local 設定後重啟',
+      : '尚未偵測到 GEMINI_API_KEY，請確認已新增於 Cloudflare Worker「Settings → Variables and Secrets（執行期變數）」',
   });
 }
 
@@ -20,13 +38,13 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = await getGeminiApiKey();
     if (!apiKey) {
       return NextResponse.json(
         {
           error: '尚未設定 GEMINI_API_KEY',
           detail:
-            '請在專案根目錄建立 .env.local 並填入 GEMINI_API_KEY，重新啟動伺服器後即可使用 AI 拍照辨識。您也可以先使用「手動輸入」記錄血壓。',
+            '請確認已在 Cloudflare Worker 的 Settings → Variables and Secrets（執行期變數，非 Build 變數）新增 GEMINI_API_KEY，並按 Deploy 生效。',
         },
         { status: 503 }
       );
