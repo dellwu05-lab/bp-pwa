@@ -1,0 +1,160 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { GoogleGenAI, Type } from '@google/genai';
+
+/**
+ * GET /api/recognize-bp — 提供設置頁檢查 Gemini API Key 是否已正確設定
+ */
+export async function GET() {
+  const configured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10);
+  return NextResponse.json({
+    configured,
+    model: 'gemini-2.5-flash',
+    message: configured
+      ? '後端 Gemini 2.5 Flash 血壓計辨識服務已就緒'
+      : '尚未設定 GEMINI_API_KEY 環境變數，請於伺服器端 .env.local 設定後重啟',
+  });
+}
+
+/**
+ * POST /api/recognize-bp — 接收前端壓縮後的血壓計螢幕照片 Base64，呼叫 gemini-2.5-flash 解析 SYS / DIA / PULSE
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          error: '尚未設定 GEMINI_API_KEY',
+          detail:
+            '請在專案根目錄建立 .env.local 並填入 GEMINI_API_KEY，重新啟動伺服器後即可使用 AI 拍照辨識。您也可以先使用「手動輸入」記錄血壓。',
+        },
+        { status: 503 }
+      );
+    }
+
+    const body = await request.json();
+    const { imageBase64, mimeType } = body as {
+      imageBase64?: string;
+      mimeType?: string;
+    };
+
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
+      return NextResponse.json(
+        { error: '缺少圖片資料', detail: '請重新拍攝或選擇清晰的血壓計螢幕照片。' },
+        { status: 400 }
+      );
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    const prompt = `你是一位專業的醫療儀器螢幕數字辨識助手。
+請仔細檢視這張電子血壓計（血壓機）螢幕照片，讀取其中的三個主要數值：
+1. sys：收縮壓（高壓，常標示為 SYS、最高血壓、高壓，通常為上方最大的數字，範圍約 60～260 mmHg）
+2. dia：舒張壓（低壓，常標示為 DIA、最低血壓、低壓，通常在中間，範圍約 35～160 mmHg）
+3. pulse：心率／脈搏（常標示為 PUL、PULSE、心率、脈搏，通常在最下方，範圍約 35～200 bpm）
+
+注意事項：
+- 若螢幕單位顯示為 kPa（例如 16.0 / 10.6），請將 unitDetected 設為 "kPa"，並自動乘以 7.5006 四捨五入換算為 mmHg 填入 sys 與 dia，且在 note 中說明已由 kPa 自動換算。
+- 若某個數字模糊、被反光遮擋或畫面中不存在血壓計，請將該欄位設為 null，將 confidence 設為 "low"，並在 note 中以繁體中文簡短說明原因（例如「畫面模糊或未偵測到血壓計螢幕，請重新對焦拍攝」）。
+- 絕不可憑空猜測不存在的數值。`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { text: prompt },
+            {
+              inlineData: {
+                mimeType: mimeType || 'image/jpeg',
+                data: imageBase64,
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            sys: {
+              type: Type.INTEGER,
+              nullable: true,
+              description: '收縮壓 mmHg（若無法辨識則為 null）',
+            },
+            dia: {
+              type: Type.INTEGER,
+              nullable: true,
+              description: '舒張壓 mmHg（若無法辨識則為 null）',
+            },
+            pulse: {
+              type: Type.INTEGER,
+              nullable: true,
+              description: '心率 bpm（若無法辨識則為 null）',
+            },
+            confidence: {
+              type: Type.STRING,
+              enum: ['high', 'medium', 'low'],
+              description: '整體辨識信心度',
+            },
+            unitDetected: {
+              type: Type.STRING,
+              enum: ['mmHg', 'kPa', 'unknown'],
+              description: '血壓計螢幕偵測到的單位',
+            },
+            note: {
+              type: Type.STRING,
+              description: '繁體中文簡短辨識說明或重拍建議',
+            },
+          },
+          required: ['sys', 'dia', 'pulse', 'confidence', 'unitDetected', 'note'],
+        },
+      },
+    });
+
+    const rawText = response.text;
+    if (!rawText) {
+      return NextResponse.json(
+        { error: 'AI 未回傳解析結果', detail: '請重新拍攝血壓計螢幕後再試一次。' },
+        { status: 502 }
+      );
+    }
+
+    const parsed = JSON.parse(rawText);
+
+    // 基本合理範圍防呆檢核
+    const sanitize = (val: unknown, min: number, max: number): number | null => {
+      if (typeof val !== 'number' || Number.isNaN(val)) return null;
+      const rounded = Math.round(val);
+      return rounded >= min && rounded <= max ? rounded : null;
+    };
+
+    const result = {
+      sys: sanitize(parsed.sys, 50, 280),
+      dia: sanitize(parsed.dia, 30, 180),
+      pulse: sanitize(parsed.pulse, 30, 220),
+      confidence: ['high', 'medium', 'low'].includes(parsed.confidence)
+        ? parsed.confidence
+        : 'medium',
+      unitDetected: ['mmHg', 'kPa', 'unknown'].includes(parsed.unitDetected)
+        ? parsed.unitDetected
+        : 'unknown',
+      note: typeof parsed.note === 'string' && parsed.note.trim() ? parsed.note.trim() : '辨識完成，請確認數值後儲存。',
+    };
+
+    return NextResponse.json(result);
+  } catch (err) {
+    console.error('[recognize-bp] error:', err);
+    const message = err instanceof Error ? err.message : '未知錯誤';
+    return NextResponse.json(
+      {
+        error: '血壓計影像辨識失敗',
+        detail: `呼叫 Gemini API 時發生錯誤（${message}），請確認網路與 API Key 設定，或改用手動輸入。`,
+      },
+      { status: 500 }
+    );
+  }
+}

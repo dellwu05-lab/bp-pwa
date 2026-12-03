@@ -1,0 +1,635 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Info,
+  ChevronRight,
+  ChevronDown,
+  Plus,
+  Share2,
+  Loader2,
+  Sun,
+  Moon,
+  CheckCircle2,
+  CalendarCheck2,
+} from 'lucide-react';
+import {
+  BP_LEVEL_META,
+  ChartRange,
+  PULSE_LEVEL_META,
+  buildHomeSeries,
+  classifyDia,
+  classifyPulse,
+  classifySys,
+  compute722Progress,
+  computeMorningBedtimeComparison,
+  computePercentages,
+} from '@/lib/bpClassification';
+import { BpLevel, BpRecord, BpThresholds, PulseLevel } from '@/lib/types';
+import { CapturedImage, captureElementAsPng } from '@/lib/screenshotExport';
+import { BpDualLineChart } from './charts/BpDualLineChart';
+import { MetricBarChart } from './charts/MetricBarChart';
+
+interface HomeTabProps {
+  records: BpRecord[];
+  isSample: boolean;
+  thresholds: BpThresholds;
+  onOpenAdd: () => void;
+  onGoToLog: () => void;
+  onCaptured: (img: CapturedImage) => void;
+}
+
+const FAQ_ITEMS = [
+  {
+    q: '如何正確量測居家血壓（722 原則）？',
+    a: '建議採用台灣高血壓學會推廣的「722 原則」：連續 7 天量測、每天 2 回（起床後 1 小時內排尿後且服藥前；以及睡前）、每回量 2 次取平均（間隔 1～2 分鐘）。量測前請靜坐休息 5 分鐘，雙腳平放不翹腳，壓脈帶與心臟同高。',
+  },
+  {
+    q: '收縮壓與舒張壓分別代表什麼？',
+    a: '收縮壓（高壓，SYS）是心臟收縮將血液打出時對動脈壁產生的最大壓力；舒張壓（低壓，DIA）則是心臟舒張回充時動脈壁承受的壓力。兩者皆需持續追蹤，任一偏高都值得留意。',
+  },
+  {
+    q: '如何把紀錄分享給醫師或家人？',
+    a: '點擊首頁或日曆頁右上角的「截圖分享」按鈕，系統會自動隱藏底部導覽列，產出高解析度 PNG 長圖報表，可直接一鍵下載或透過手機系統分享傳送至 LINE、訊息或 Email。',
+  },
+];
+
+export function HomeTab({
+  records,
+  isSample,
+  thresholds,
+  onOpenAdd,
+  onGoToLog,
+  onCaptured,
+}: HomeTabProps) {
+  const captureRef = useRef<HTMLDivElement | null>(null);
+  const [range, setRange] = useState<ChartRange>('7d');
+  const [mounted, setMounted] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [infoTip, setInfoTip] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const series = mounted ? buildHomeSeries(records, range) : [];
+  const mbComparison = mounted
+    ? computeMorningBedtimeComparison(records, range, thresholds)
+    : null;
+  const progress722 = mounted ? compute722Progress(records) : null;
+
+  const avgSys = series.length
+    ? Math.round(series.reduce((s, p) => s + p.sys, 0) / series.length)
+    : 0;
+  const avgDia = series.length
+    ? Math.round(series.reduce((s, p) => s + p.dia, 0) / series.length)
+    : 0;
+  const avgPulse = series.length
+    ? (series.reduce((s, p) => s + p.pulse, 0) / series.length).toFixed(1)
+    : '0.0';
+
+  const sysLevels = series.map((p) => classifySys(p.sys, thresholds));
+  const diaLevels = series.map((p) => classifyDia(p.dia, thresholds));
+  const pulseLevels = series.map((p) => classifyPulse(p.pulse, thresholds));
+
+  const bpKeys: BpLevel[] = ['low', 'normal', 'elevated', 'high'];
+  const pulseKeys: PulseLevel[] = ['normal', 'good', 'high', 'very_high'];
+
+  const sysPct = computePercentages(sysLevels, bpKeys);
+  const diaPct = computePercentages(diaLevels, bpKeys);
+  const pulsePct = computePercentages(pulseLevels, pulseKeys);
+
+  const handleExportHome = async () => {
+    if (!captureRef.current || isExporting) return;
+    setIsExporting(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const rangeText = range === '7d' ? '近 7 天' : '近 30 天';
+      const captured = await captureElementAsPng(captureRef.current, {
+        filename: `血壓趨勢報表_${rangeText}_${today}.png`,
+        title: `血壓趨勢報表（${rangeText}）`,
+        subtitle: isSample
+          ? '目前顯示為範例示範數據'
+          : `${rangeText}平均 ${avgSys}/${avgDia} mmHg · 心率 ${avgPulse} bpm`,
+      });
+      onCaptured(captured);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <div className="page-container">
+      {/* 頂部時間區間切換列（近 7 天 / 近 30 天） */}
+      <div className="home-range-bar" data-html2canvas-ignore="true">
+        <div className="range-segment" role="tablist" aria-label="統計區間切換">
+          <button
+            id="btn-range-7d"
+            type="button"
+            role="tab"
+            aria-selected={range === '7d'}
+            className={`range-seg-btn ${range === '7d' ? 'active' : ''}`}
+            onClick={() => setRange('7d')}
+          >
+            近 7 天
+          </button>
+          <button
+            id="btn-range-30d"
+            type="button"
+            role="tab"
+            aria-selected={range === '30d'}
+            className={`range-seg-btn ${range === '30d' ? 'active' : ''}`}
+            onClick={() => setRange('30d')}
+          >
+            近 30 天
+          </button>
+        </div>
+
+        <button
+          id="btn-home-export"
+          type="button"
+          className="share-pill-btn large"
+          onClick={handleExportHome}
+          disabled={isExporting}
+        >
+          {isExporting ? (
+            <Loader2 size={14} className="spin" />
+          ) : (
+            <Share2 size={14} />
+          )}
+          <span>截圖分享</span>
+        </button>
+      </div>
+
+      {/* 可截圖匯出的主儀表板區域 */}
+      <div ref={captureRef} className="cards-stack">
+        {/* 卡片 1：血壓雙折線圖 */}
+        <section className="surface-card">
+          {isSample && (
+            <div className="sample-banner">
+              <Info size={15} />
+              <span>範例數據（新增首筆紀錄後將自動切換為您的真實數據）</span>
+            </div>
+          )}
+
+          <div className="card-top-row">
+            <div className="card-title-group">
+              <h1 className="card-title">
+                血壓
+                <span className="range-tag-inline">
+                  {range === '7d' ? '近 7 次' : '近 30 天日均'}
+                </span>
+              </h1>
+              <button
+                type="button"
+                className="info-icon-btn"
+                onClick={() => setInfoTip(infoTip === 'bp' ? null : 'bp')}
+                aria-label="血壓標準說明"
+              >
+                <Info size={15} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="detail-pill-btn"
+              onClick={onGoToLog}
+              data-html2canvas-ignore="true"
+            >
+              <span>查看詳情</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {infoTip === 'bp' && (
+            <div className="inline-tip">
+              目前標準：正常收縮壓 &lt; {thresholds.sysNormalMax} 且舒張壓 &lt; {thresholds.diaNormalMax} mmHg
+            </div>
+          )}
+
+          <div className="hero-reading">
+            <span className="hero-num">{avgSys || '—'}</span>
+            <span className="hero-slash">/</span>
+            <span className="hero-num">{avgDia || '—'}</span>
+            <span className="hero-unit">mmHg</span>
+          </div>
+
+          <BpDualLineChart
+            points={series}
+            sysNormalMax={thresholds.sysNormalMax}
+            diaLowMax={thresholds.diaLowMax}
+          />
+
+          <button
+            id="btn-card-add-bp"
+            type="button"
+            className="card-primary-cta"
+            onClick={onOpenAdd}
+            data-html2canvas-ignore="true"
+          >
+            <span className="cta-plus-circle">
+              <Plus size={14} strokeWidth={3} />
+            </span>
+            <span>添加血壓</span>
+          </button>
+        </section>
+
+        {/* 新增卡片 A：晨間 vs 睡前平均對比 */}
+        {mbComparison && (
+          <section className="surface-card" id="card-morning-bedtime">
+            <div className="card-top-row" style={{ marginBottom: 12 }}>
+              <div className="card-title-group">
+                <h2 className="card-title">晨間 vs 睡前對比</h2>
+                <button
+                  type="button"
+                  className="info-icon-btn"
+                  onClick={() => setInfoTip(infoTip === 'mb' ? null : 'mb')}
+                  aria-label="晨間與睡前對比說明"
+                >
+                  <Info size={15} />
+                </button>
+              </div>
+              <span className="subtle-range-pill">
+                {range === '7d' ? '近 7 天' : '近 30 天'}
+              </span>
+            </div>
+
+            {infoTip === 'mb' && (
+              <div className="inline-tip" style={{ marginBottom: 12, marginTop: 0 }}>
+                優先依據「晨間／睡前」標籤歸類；若未勾選標籤，則自動以 04:00–12:00 歸為晨間、19:00–04:00 歸為睡前。
+              </div>
+            )}
+
+            <div className="compare-grid">
+              {/* 晨間面板 */}
+              <div className="compare-panel morning">
+                <div className="compare-panel-head">
+                  <span className="compare-icon-badge morning">
+                    <Sun size={15} />
+                  </span>
+                  <span className="compare-period-name">晨間平均</span>
+                  <span className="compare-count">{mbComparison.morning.count} 次</span>
+                </div>
+                <div className="compare-bp-value">
+                  {mbComparison.morning.avgSys !== null ? (
+                    <>
+                      <strong>
+                        {mbComparison.morning.avgSys}/{mbComparison.morning.avgDia}
+                      </strong>
+                      <span> mmHg</span>
+                    </>
+                  ) : (
+                    <span className="compare-empty">尚無紀錄</span>
+                  )}
+                </div>
+                {mbComparison.morning.level && (
+                  <span
+                    className="compare-level-tag"
+                    style={{
+                      backgroundColor: BP_LEVEL_META[mbComparison.morning.level].softBg,
+                      color: BP_LEVEL_META[mbComparison.morning.level].textColor,
+                    }}
+                  >
+                    <span
+                      className="bucket-dot"
+                      style={{
+                        backgroundColor: BP_LEVEL_META[mbComparison.morning.level].dotColor,
+                      }}
+                    />
+                    {BP_LEVEL_META[mbComparison.morning.level].label} · 心率{' '}
+                    {mbComparison.morning.avgPulse}
+                  </span>
+                )}
+              </div>
+
+              {/* 睡前面板 */}
+              <div className="compare-panel bedtime">
+                <div className="compare-panel-head">
+                  <span className="compare-icon-badge bedtime">
+                    <Moon size={15} />
+                  </span>
+                  <span className="compare-period-name">睡前平均</span>
+                  <span className="compare-count">{mbComparison.bedtime.count} 次</span>
+                </div>
+                <div className="compare-bp-value">
+                  {mbComparison.bedtime.avgSys !== null ? (
+                    <>
+                      <strong>
+                        {mbComparison.bedtime.avgSys}/{mbComparison.bedtime.avgDia}
+                      </strong>
+                      <span> mmHg</span>
+                    </>
+                  ) : (
+                    <span className="compare-empty">尚無紀錄</span>
+                  )}
+                </div>
+                {mbComparison.bedtime.level && (
+                  <span
+                    className="compare-level-tag"
+                    style={{
+                      backgroundColor: BP_LEVEL_META[mbComparison.bedtime.level].softBg,
+                      color: BP_LEVEL_META[mbComparison.bedtime.level].textColor,
+                    }}
+                  >
+                    <span
+                      className="bucket-dot"
+                      style={{
+                        backgroundColor: BP_LEVEL_META[mbComparison.bedtime.level].dotColor,
+                      }}
+                    />
+                    {BP_LEVEL_META[mbComparison.bedtime.level].label} · 心率{' '}
+                    {mbComparison.bedtime.avgPulse}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {mbComparison.sysDiff !== null && (
+              <div className="compare-insight">
+                {mbComparison.sysDiff >= 10
+                  ? `晨間收縮壓較睡前高出 ${mbComparison.sysDiff} mmHg，建議留意「清晨血壓偏高」並於回診時與醫師討論。`
+                  : mbComparison.sysDiff <= -10
+                  ? `睡前收縮壓較晨間高出 ${Math.abs(mbComparison.sysDiff)} mmHg，建議睡前先進行 1 分鐘降壓呼吸再量測。`
+                  : `晨間與睡前收縮壓差距僅 ${Math.abs(mbComparison.sysDiff)} mmHg，早晚血壓波動相對平穩。`}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 新增卡片 B：722 居家血壓達成進度 */}
+        {progress722 && (
+          <section className="surface-card" id="card-722-tracker">
+            <div className="card-top-row" style={{ marginBottom: 10 }}>
+              <div className="card-title-group">
+                <CalendarCheck2 size={18} color="#3B7A6E" />
+                <h2 className="card-title">722 居家量測進度</h2>
+              </div>
+              <span className="progress-722-pill">
+                <CheckCircle2 size={13} />
+                {progress722.completedDays} / 7 天完成早晚
+              </span>
+            </div>
+
+            <div className="progress-bar-track">
+              <div
+                className="progress-bar-fill"
+                style={{ width: `${Math.round((progress722.completedDays / 7) * 100)}%` }}
+              />
+            </div>
+
+            <div className="tracker-722-grid">
+              {progress722.days.map((d) => (
+                <div
+                  key={d.dateKey}
+                  className={`tracker-day-col ${d.isToday ? 'is-today' : ''}`}
+                >
+                  <span className="tracker-weekday">週{d.weekday}</span>
+                  <span className="tracker-daynum">{d.dayNum}</span>
+                  <div className="tracker-dots">
+                    <span
+                      className={`slot-dot morning ${d.morningCount > 0 ? 'done' : ''}`}
+                      title={`晨間：${d.morningCount} 次`}
+                    >
+                      ☀
+                    </span>
+                    <span
+                      className={`slot-dot bedtime ${d.bedtimeCount > 0 ? 'done' : ''}`}
+                      title={`睡前：${d.bedtimeCount} 次`}
+                    >
+                      ☾
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="tracker-722-footer">
+              <span>連量 7 天 · 早晚 2 回 · 每回 2 次</span>
+              {progress722.avgSys7d !== null && (
+                <strong>
+                  7 日均值 {progress722.avgSys7d}/{progress722.avgDia7d} mmHg
+                </strong>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* 卡片 2：收縮壓獨立長條圖 */}
+        <section className="surface-card">
+          {isSample && (
+            <div className="sample-banner">
+              <Info size={15} />
+              <span>範例數據</span>
+            </div>
+          )}
+
+          <div className="card-top-row">
+            <div className="card-title-group">
+              <h2 className="card-title">收縮壓</h2>
+              <button
+                type="button"
+                className="info-icon-btn"
+                onClick={() => setInfoTip(infoTip === 'sys' ? null : 'sys')}
+                aria-label="收縮壓說明"
+              >
+                <Info size={15} />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="detail-pill-btn"
+              onClick={onGoToLog}
+              data-html2canvas-ignore="true"
+            >
+              <span>查看詳情</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {infoTip === 'sys' && (
+            <div className="inline-tip">
+              低 &lt;{thresholds.sysLowMax} ｜ 正常 {thresholds.sysLowMax}–{thresholds.sysNormalMax - 1} ｜ 升高 {thresholds.sysNormalMax}–{thresholds.sysElevatedMax - 1} ｜ 高 ≥{thresholds.sysElevatedMax} mmHg
+            </div>
+          )}
+
+          <MetricBarChart
+            ariaLabel="收縮壓長條圖"
+            yMin={80}
+            yMax={145}
+            yTicks={[80, 100, 120, 140]}
+            bandRange={[thresholds.sysLowMax, thresholds.sysNormalMax]}
+            data={series.map((p, idx) => {
+              const lvl = sysLevels[idx];
+              return {
+                key: `sys-${idx}`,
+                label: p.label,
+                value: p.sys,
+                color: BP_LEVEL_META[lvl].barColor,
+              };
+            })}
+            buckets={bpKeys.map((k) => ({
+              label: BP_LEVEL_META[k].label,
+              percent: sysPct[k],
+              textColor: BP_LEVEL_META[k].textColor,
+              softBg: BP_LEVEL_META[k].softBg,
+              dotColor: BP_LEVEL_META[k].dotColor,
+            }))}
+          />
+        </section>
+
+        {/* 卡片 3：舒張壓獨立長條圖 */}
+        <section className="surface-card">
+          {isSample && (
+            <div className="sample-banner">
+              <Info size={15} />
+              <span>範例數據</span>
+            </div>
+          )}
+
+          <div className="card-top-row">
+            <div className="card-title-group">
+              <h2 className="card-title">舒張壓</h2>
+              <button
+                type="button"
+                className="info-icon-btn"
+                onClick={() => setInfoTip(infoTip === 'dia' ? null : 'dia')}
+                aria-label="舒張壓說明"
+              >
+                <Info size={15} />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="detail-pill-btn"
+              onClick={onGoToLog}
+              data-html2canvas-ignore="true"
+            >
+              <span>查看詳情</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {infoTip === 'dia' && (
+            <div className="inline-tip">
+              低 &lt;{thresholds.diaLowMax} ｜ 正常 {thresholds.diaLowMax}–{thresholds.diaNormalMax - 1} ｜ 升高 {thresholds.diaNormalMax}–{thresholds.diaElevatedMax - 1} ｜ 高 ≥{thresholds.diaElevatedMax} mmHg
+            </div>
+          )}
+
+          <MetricBarChart
+            ariaLabel="舒張壓長條圖"
+            yMin={55}
+            yMax={100}
+            yTicks={[60, 80, 100]}
+            bandRange={[thresholds.diaLowMax, thresholds.diaNormalMax]}
+            data={series.map((p, idx) => {
+              const lvl = diaLevels[idx];
+              return {
+                key: `dia-${idx}`,
+                label: p.label,
+                value: p.dia,
+                color: BP_LEVEL_META[lvl].barColor,
+              };
+            })}
+            buckets={bpKeys.map((k) => ({
+              label: BP_LEVEL_META[k].label,
+              percent: diaPct[k],
+              textColor: BP_LEVEL_META[k].textColor,
+              softBg: BP_LEVEL_META[k].softBg,
+              dotColor: BP_LEVEL_META[k].dotColor,
+            }))}
+          />
+        </section>
+
+        {/* 卡片 4：心率獨立長條圖 */}
+        <section className="surface-card">
+          {isSample && (
+            <div className="sample-banner">
+              <Info size={15} />
+              <span>範例數據</span>
+            </div>
+          )}
+
+          <div className="card-top-row">
+            <div className="card-title-group">
+              <h2 className="card-title">心率</h2>
+              <button
+                type="button"
+                className="info-icon-btn"
+                onClick={() => setInfoTip(infoTip === 'pulse' ? null : 'pulse')}
+                aria-label="心率說明"
+              >
+                <Info size={15} />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="detail-pill-btn"
+              onClick={onGoToLog}
+              data-html2canvas-ignore="true"
+            >
+              <span>查看詳情</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {infoTip === 'pulse' && (
+            <div className="inline-tip">
+              成人靜息心率一般以 60～100 bpm 為參考範圍，長期偏高建議諮詢醫師。
+            </div>
+          )}
+
+          <div className="pulse-hero">{avgPulse} bpm</div>
+
+          <MetricBarChart
+            ariaLabel="心率長條圖"
+            yMin={0}
+            yMax={100}
+            yTicks={[0, 20, 40, 60, 80]}
+            showValueLabels={false}
+            data={series.map((p, idx) => {
+              const lvl = pulseLevels[idx];
+              return {
+                key: `pulse-${idx}`,
+                label: p.label,
+                value: p.pulse,
+                color: PULSE_LEVEL_META[lvl].barColor,
+              };
+            })}
+            buckets={pulseKeys.map((k) => ({
+              label: PULSE_LEVEL_META[k].label,
+              percent: pulsePct[k],
+              textColor: PULSE_LEVEL_META[k].textColor,
+              softBg: PULSE_LEVEL_META[k].softBg,
+              dotColor: PULSE_LEVEL_META[k].dotColor,
+            }))}
+          />
+        </section>
+      </div>
+
+      {/* 底部知識摺疊卡片 */}
+      <div className="faq-stack">
+        {FAQ_ITEMS.map((item, idx) => {
+          const isOpen = openFaq === idx;
+          return (
+            <div key={item.q} className="faq-card">
+              <button
+                type="button"
+                className="faq-trigger"
+                onClick={() => setOpenFaq(isOpen ? null : idx)}
+                aria-expanded={isOpen}
+              >
+                <span>{item.q}</span>
+                <ChevronDown
+                  size={18}
+                  className={`faq-chevron ${isOpen ? 'rotated' : ''}`}
+                />
+              </button>
+              {isOpen && <p className="faq-answer">{item.a}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

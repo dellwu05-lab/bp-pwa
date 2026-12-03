@@ -1,0 +1,76 @@
+export type TabId = 'home' | 'log' | 'calendar' | 'breathe' | 'settings';
+
+export type BpTag =
+  | 'morning'
+  | 'bedtime'
+  | 'before_med'
+  | 'after_med'
+  | 'resting'
+  | 'after_exercise';
+
+export type BpLevel = 'low' | 'normal' | 'elevated' | 'high';
+
+export type PulseLevel = 'good' | 'normal' | 'high' | 'very_high';
+
+export interface BpRecord {
+  id: string;
+  sys: number;
+  dia: number;
+  pulse: number;
+  timestamp: string; // ISO string
+  tags: BpTag[];
+  note?: string;
+  source?: 'camera' | 'manual';
+}
+
+export interface BpThresholds {
+  presetName: 'aha' | 'who' | 'custom';
+  sysLowMax: number;       // < sysLowMax => low (default 90)
+  sysNormalMax: number;    // < sysNormalMax => normal (default 120)
+  sysElevatedMax: number;  // < sysElevatedMax => elevated, >= => high (default 130)
+  diaLowMax: number;       // < diaLowMax => low (default 60)
+  diaNormalMax: number;    // < diaNormalMax => normal (default 80)
+  diaElevatedMax: number;  // < diaElevatedMax => elevated, >= => high (default 85)
+  pulseGoodMax: number;    // <= 68 => good
+  pulseNormalMax: number;  // <= 79 => normal
+  pulseHighMax: number;    // <= 90 => high, > 90 => very_high
+}
+
+export interface AppSettings {
+  thresholds: BpThresholds;
+  showSampleWhenEmpty: boolean;
+}
+
+export interface RecognizeBpResult {
+  sys: number | null;
+  dia: number | null;
+  pulse: number | null;
+  confidence: 'high' | 'medium' | 'low';
+  unitDetected: 'mmHg' | 'kPa' | 'unknown';
+  note: string;
+}
+
+export interface BreathingExercise {
+  id: string;
+  title: string;
+  subtitle?: string;
+  category: 'bp' | 'general';
+  description: string;
+  inhaleSec: number;
+  holdInSec: number;
+  exhaleSec: number;
+  holdOutSec: number;
+  durationSec: number; // default 60s
+  accentBg: string;
+  accentColor: string;
+  iconType:
+    | 'lungs'
+    | 'moon'
+    | 'breeze'
+    | 'meditate'
+    | 'relax'
+    | 'energy'
+    | 'sleep'
+    | 'focus'
+    | 'soothe';
+}

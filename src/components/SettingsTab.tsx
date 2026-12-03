@@ -1,0 +1,381 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Download,
+  Upload,
+  FileSpreadsheet,
+  Sliders,
+  Trash2,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  Smartphone,
+} from 'lucide-react';
+import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
+import { exportBackupJson, exportRecordsToCsv } from '@/lib/storage';
+import { AppSettings, BpRecord, BpThresholds } from '@/lib/types';
+
+interface SettingsTabProps {
+  records: BpRecord[];
+  settings: AppSettings;
+  onUpdateSettings: (next: AppSettings) => void;
+  onImportRecords: (records: BpRecord[], nextSettings?: AppSettings) => void;
+  onClearAllRecords: () => void;
+}
+
+export function SettingsTab({
+  records,
+  settings,
+  onUpdateSettings,
+  onImportRecords,
+  onClearAllRecords,
+}: SettingsTabProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [aiStatus, setAiStatus] = useState<{
+    loading: boolean;
+    configured: boolean;
+    message: string;
+  }>({
+    loading: true,
+    configured: false,
+    message: '正在檢查後端 Gemini API 狀態…',
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/recognize-bp')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!mounted) return;
+        setAiStatus({
+          loading: false,
+          configured: Boolean(data.configured),
+          message: data.message || '',
+        });
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setAiStatus({
+          loading: false,
+          configured: false,
+          message: '無法連線至後端辨識服務',
+        });
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 3200);
+  };
+
+  const updateThreshold = (key: keyof BpThresholds, val: number) => {
+    if (Number.isNaN(val)) return;
+    onUpdateSettings({
+      ...settings,
+      thresholds: {
+        ...settings.thresholds,
+        presetName: 'custom',
+        [key]: val,
+      },
+    });
+  };
+
+  const applyPreset = (preset: 'aha' | 'who') => {
+    onUpdateSettings({
+      ...settings,
+      thresholds: preset === 'aha' ? AHA_THRESHOLDS : WHO_THRESHOLDS,
+    });
+    showToast(
+      preset === 'aha'
+        ? '已套用 AHA 2017 / 台灣居家標準（120/80）'
+        : '已套用 WHO 傳統標準（140/90）'
+    );
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : parsed?.records;
+      if (!Array.isArray(list)) {
+        showToast('備份檔案格式不正確');
+        return;
+      }
+      onImportRecords(list, parsed?.settings);
+      showToast(`已成功還原 ${list.length} 筆血壓紀錄`);
+    } catch {
+      showToast('無法解析 JSON 備份檔案');
+    }
+  };
+
+  const { thresholds } = settings;
+
+  return (
+    <div className="page-container">
+      <header className="tab-header">
+        <div>
+          <h1 className="page-title">設置</h1>
+          <p className="page-subtitle">血壓警戒值、資料匯出與備份管理</p>
+        </div>
+      </header>
+
+      {toast && <div className="settings-toast">{toast}</div>}
+
+      <div className="cards-stack">
+        {/* AI 辨識服務狀態 */}
+        <section className="surface-card">
+          <div className="settings-card-head">
+            <Sparkles size={18} color="#3B7A6E" />
+            <h2>AI 血壓計拍照辨識（Gemini 2.5 Flash）</h2>
+          </div>
+
+          <div
+            className={`ai-status-box ${
+              aiStatus.configured ? 'status-ok' : 'status-warn'
+            }`}
+          >
+            {aiStatus.configured ? (
+              <CheckCircle2 size={18} />
+            ) : (
+              <AlertTriangle size={18} />
+            )}
+            <div>
+              <div className="ai-status-title">
+                {aiStatus.loading
+                  ? '檢查中…'
+                  : aiStatus.configured
+                  ? '服務已就緒'
+                  : '尚未設定 GEMINI_API_KEY'}
+              </div>
+              <p className="ai-status-desc">{aiStatus.message}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 血壓警戒值設定 */}
+        <section className="surface-card">
+          <div className="settings-card-head">
+            <Sliders size={18} color="#3B7A6E" />
+            <h2>血壓警戒值標準</h2>
+          </div>
+          <p className="settings-desc">
+            修改後，首頁長條圖顏色、區間百分比與月曆雙色圓圈將即時重新計算。
+          </p>
+
+          <div className="preset-row">
+            <button
+              type="button"
+              className={`preset-btn ${
+                thresholds.presetName === 'aha' ? 'preset-btn-active' : ''
+              }`}
+              onClick={() => applyPreset('aha')}
+            >
+              AHA / 居家標準 (120/80)
+            </button>
+            <button
+              type="button"
+              className={`preset-btn ${
+                thresholds.presetName === 'who' ? 'preset-btn-active' : ''
+              }`}
+              onClick={() => applyPreset('who')}
+            >
+              WHO 標準 (140/90)
+            </button>
+          </div>
+
+          <div className="threshold-grid">
+            <label className="threshold-item">
+              <span>收縮壓正常上限</span>
+              <input
+                type="number"
+                value={thresholds.sysNormalMax}
+                onChange={(e) => updateThreshold('sysNormalMax', Number(e.target.value))}
+              />
+            </label>
+            <label className="threshold-item">
+              <span>收縮壓過高警戒</span>
+              <input
+                type="number"
+                value={thresholds.sysElevatedMax}
+                onChange={(e) => updateThreshold('sysElevatedMax', Number(e.target.value))}
+              />
+            </label>
+            <label className="threshold-item">
+              <span>舒張壓正常上限</span>
+              <input
+                type="number"
+                value={thresholds.diaNormalMax}
+                onChange={(e) => updateThreshold('diaNormalMax', Number(e.target.value))}
+              />
+            </label>
+            <label className="threshold-item">
+              <span>舒張壓過高警戒</span>
+              <input
+                type="number"
+                value={thresholds.diaElevatedMax}
+                onChange={(e) => updateThreshold('diaElevatedMax', Number(e.target.value))}
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* 資料匯出與備份 */}
+        <section className="surface-card">
+          <div className="settings-card-head">
+            <FileSpreadsheet size={18} color="#3B7A6E" />
+            <h2>資料匯出與備份（目前 {records.length} 筆紀錄）</h2>
+          </div>
+
+          <div className="settings-action-list">
+            <button
+              id="btn-export-csv"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => {
+                if (records.length === 0) {
+                  showToast('目前尚無真實紀錄可匯出');
+                  return;
+                }
+                exportRecordsToCsv(records);
+                showToast('已匯出 CSV 報表（支援 Excel 繁體中文）');
+              }}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <FileSpreadsheet size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">匯出 CSV 試算表</div>
+                  <div className="settings-row-sub">可用 Excel / Google 試算表開啟供醫師檢視</div>
+                </div>
+              </div>
+              <Download size={17} color="#6B7280" />
+            </button>
+
+            <button
+              id="btn-export-json"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => {
+                exportBackupJson(records, settings);
+                showToast('已下載 JSON 完整備份檔');
+              }}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <Download size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">下載 JSON 完整備份</div>
+                  <div className="settings-row-sub">包含所有血壓紀錄與警戒值設定</div>
+                </div>
+              </div>
+              <Download size={17} color="#6B7280" />
+            </button>
+
+            <button
+              type="button"
+              className="settings-row-btn"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <Upload size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">從 JSON 備份還原</div>
+                  <div className="settings-row-sub">匯入先前備份的 JSON 檔案</div>
+                </div>
+              </div>
+              <Upload size={17} color="#6B7280" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={handleImportJson}
+            />
+
+            <label className="settings-toggle-row">
+              <div>
+                <div className="settings-row-title">無紀錄時顯示範例數據</div>
+                <div className="settings-row-sub">首頁尚無真實紀錄時預覽圖表樣式</div>
+              </div>
+              <input
+                type="checkbox"
+                className="switch-input"
+                checked={settings.showSampleWhenEmpty}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    showSampleWhenEmpty: e.target.checked,
+                  })
+                }
+              />
+            </label>
+          </div>
+
+          <div className="danger-zone">
+            {!confirmClear ? (
+              <button
+                type="button"
+                className="btn-danger-ghost"
+                onClick={() => setConfirmClear(true)}
+                disabled={records.length === 0}
+              >
+                <Trash2 size={15} />
+                清除全部本地紀錄
+              </button>
+            ) : (
+              <div className="confirm-clear-bar">
+                <span>確定要永久刪除全部 {records.length} 筆紀錄？</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-cancel-sm"
+                    onClick={() => setConfirmClear(false)}
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger-sm"
+                    onClick={() => {
+                      onClearAllRecords();
+                      setConfirmClear(false);
+                      showToast('已清除全部紀錄');
+                    }}
+                  >
+                    確定清除
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* PWA 安裝說明 */}
+        <section className="surface-card">
+          <div className="settings-card-head">
+            <Smartphone size={18} color="#3B7A6E" />
+            <h2>加入手機主畫面（PWA）</h2>
+          </div>
+          <p className="settings-desc">
+            • <strong>iOS Safari</strong>：點擊底部「分享」按鈕 → 選擇「加入主畫面」。
+            <br />• <strong>Android Chrome</strong>：點擊右上角選單 → 選擇「安裝應用程式」或「加到主畫面」。
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
