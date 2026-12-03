@@ -43,7 +43,11 @@ export type SkinId =
   | 'warm'
   | 'alpine'
   | 'desert'
-  | 'aurora';
+  | 'aurora'
+  | 'pixel'
+  | 'cyberpunk'
+  | 'jrpg'
+  | 'rhythm';
 
 export interface AppSettings {
   thresholds: BpThresholds;

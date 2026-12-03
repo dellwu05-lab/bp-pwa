@@ -467,3 +467,136 @@ export function AuroraPeriodArt({ mode }: { mode: 'morning' | 'bedtime' }) {
     </svg>
   );
 }
+
+/**
+ * 像素復古 RPG：HP 愛心血條與 LV 狀態列
+ */
+export function PixelRpgStatusBar() {
+  return (
+    <div className="pixel-rpg-hud" aria-hidden="true">
+      <div className="pixel-hearts">
+        {[0, 1, 2].map((idx) => (
+          <svg key={idx} viewBox="0 0 12 11" width="14" height="13" shapeRendering="crispEdges">
+            <rect x="2" y="0" width="3" height="2" fill="#E84C5E" />
+            <rect x="7" y="0" width="3" height="2" fill="#E84C5E" />
+            <rect x="0" y="2" width="12" height="3" fill="#E84C5E" />
+            <rect x="1" y="5" width="10" height="2" fill="#E84C5E" />
+            <rect x="3" y="7" width="6" height="2" fill="#E84C5E" />
+            <rect x="5" y="9" width="2" height="2" fill="#E84C5E" />
+            <rect x="2" y="2" width="2" height="2" fill="#FF9AA6" />
+          </svg>
+        ))}
+      </div>
+      <span className="pixel-hp-label">HP STATUS · LV.99</span>
+    </div>
+  );
+}
+
+/**
+ * 賽博朋克：霓虹粉＋賽博青雙側光軌與機甲角標
+ */
+export function CyberpunkCardFrameArt() {
+  return (
+    <div className="card-corner-art" aria-hidden="true">
+      <span className="cyber-corner tl" />
+      <span className="cyber-corner br" />
+    </div>
+  );
+}
+
+/**
+ * 賽博朋克 & 二次元音遊：英雄數值旁的霓虹心電脈衝波
+ */
+export function NeonEcgWave({ variant }: { variant: 'cyberpunk' | 'rhythm' }) {
+  return (
+    <svg
+      className={`neon-ecg-svg ${variant}`}
+      viewBox="0 0 100 28"
+      width="86"
+      height="24"
+      aria-hidden="true"
+    >
+      <path
+        d="M2,15 L22,15 L28,15 L34,4 L41,24 L48,9 L54,18 L60,15 L98,15"
+        fill="none"
+        stroke={variant === 'cyberpunk' ? '#FF6B4A' : '#FF725E'}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M52,15 L64,15 L70,6 L76,22 L82,11 L87,15 L98,15"
+        fill="none"
+        stroke="#2CF5A5"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * 日系奇幻冒險：古典金框四角雕花
+ */
+export function JrpgFiligreeCorners() {
+  return (
+    <div className="card-corner-art" aria-hidden="true">
+      <svg className="jrpg-corner tl" viewBox="0 0 42 42" width="38" height="38">
+        <path d="M4,38 L4,10 Q4,4 10,4 L38,4" fill="none" stroke="#C59C52" strokeWidth="2.4" />
+        <path d="M9,26 C9,14 14,9 26,9" fill="none" stroke="#D7B46E" strokeWidth="1.4" />
+        <circle cx="11" cy="11" r="2.8" fill="#D7B46E" />
+      </svg>
+      <svg className="jrpg-corner tr" viewBox="0 0 42 42" width="38" height="38">
+        <path d="M38,38 L38,10 Q38,4 32,4 L4,4" fill="none" stroke="#C59C52" strokeWidth="2.4" />
+        <path d="M33,26 C33,14 28,9 16,9" fill="none" stroke="#D7B46E" strokeWidth="1.4" />
+        <circle cx="31" cy="11" r="2.8" fill="#D7B46E" />
+      </svg>
+      <svg className="jrpg-corner bl" viewBox="0 0 42 42" width="38" height="38">
+        <path d="M4,4 L4,32 Q4,38 10,38 L38,38" fill="none" stroke="#C59C52" strokeWidth="2.4" />
+        <circle cx="11" cy="31" r="2.8" fill="#D7B46E" />
+      </svg>
+      <svg className="jrpg-corner br" viewBox="0 0 42 42" width="38" height="38">
+        <path d="M38,4 L38,32 Q38,38 32,38 L4,38" fill="none" stroke="#C59C52" strokeWidth="2.4" />
+        <circle cx="31" cy="31" r="2.8" fill="#D7B46E" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 日系奇幻冒險：金色小精靈羽翼點綴
+ */
+export function JrpgFairyWing({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 34 22"
+      width="26"
+      height="17"
+      style={{ transform: flip ? 'scaleX(-1)' : undefined, flexShrink: 0 }}
+      aria-hidden="true"
+    >
+      <path
+        d="M30,17 C20,18 9,13 3,4 C11,6 18,9 24,11 C17,5 12,2 8,2 C18,3 26,8 30,14 Z"
+        fill="#E5C075"
+        stroke="#B3893C"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * 二次元電競音遊：霓虹漂浮音符與星芒裝飾
+ */
+export function RhythmNotesArt() {
+  return (
+    <div className="card-corner-art" aria-hidden="true">
+      <span className="rhythm-note n1">♪</span>
+      <span className="rhythm-note n2">♫</span>
+      <span className="rhythm-note n3">✦</span>
+      <span className="rhythm-note n4">✦</span>
+    </div>
+  );
+}

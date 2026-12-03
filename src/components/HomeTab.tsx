@@ -45,10 +45,16 @@ import {
   CuteBearButtonPeek,
   CuteBunnyTopper,
   CutePeriodSticker,
+  CyberpunkCardFrameArt,
   DesertCardArt,
   DesertPeriodArt,
+  JrpgFairyWing,
+  JrpgFiligreeCorners,
+  NeonEcgWave,
   OceanCardDroplets,
   OceanPeriodArt,
+  PixelRpgStatusBar,
+  RhythmNotesArt,
 } from './SkinDecorations';
 
 interface HomeTabProps {
@@ -234,6 +240,9 @@ export function HomeTab({
           {skin === 'ocean' && <OceanCardDroplets />}
           {skin === 'alpine' && <AlpineCardArt />}
           {skin === 'desert' && <DesertCardArt />}
+          {skin === 'cyberpunk' && <CyberpunkCardFrameArt />}
+          {skin === 'jrpg' && <JrpgFiligreeCorners />}
+          {skin === 'rhythm' && <RhythmNotesArt />}
 
           {isSample && (
             <div className="sample-banner">
@@ -241,6 +250,8 @@ export function HomeTab({
               <span>範例數據（新增首筆紀錄後將自動切換為您的真實數據）</span>
             </div>
           )}
+
+          {skin === 'pixel' && <PixelRpgStatusBar />}
 
           <div className="card-top-row">
             <div className="card-title-group">
@@ -278,10 +289,14 @@ export function HomeTab({
           )}
 
           <div className="hero-reading">
+            {skin === 'jrpg' && <JrpgFairyWing />}
             <span className="hero-num hero-sys-num">{avgSys || '—'}</span>
             <span className="hero-slash">/</span>
             <span className="hero-num hero-dia-num">{avgDia || '—'}</span>
             <span className="hero-unit">mmHg</span>
+            {skin === 'jrpg' && <JrpgFairyWing flip />}
+            {skin === 'cyberpunk' && <NeonEcgWave variant="cyberpunk" />}
+            {skin === 'rhythm' && <NeonEcgWave variant="rhythm" />}
           </div>
 
           <BpDualLineChart
@@ -364,12 +379,18 @@ export function HomeTab({
                     className="compare-level-tag"
                     style={{
                       backgroundColor:
-                        skin === 'aurora'
-                          ? 'rgba(255, 255, 255, 0.14)'
+                        skin === 'aurora' ||
+                        skin === 'pixel' ||
+                        skin === 'cyberpunk' ||
+                        skin === 'rhythm'
+                          ? 'rgba(255, 210, 96, 0.16)'
                           : BP_LEVEL_META[mbComparison.morning.level].softBg,
                       color:
-                        skin === 'aurora'
-                          ? '#FDE9C4'
+                        skin === 'aurora' ||
+                        skin === 'pixel' ||
+                        skin === 'cyberpunk' ||
+                        skin === 'rhythm'
+                          ? '#FFE39B'
                           : BP_LEVEL_META[mbComparison.morning.level].textColor,
                     }}
                   >
@@ -377,8 +398,11 @@ export function HomeTab({
                       className="bucket-dot"
                       style={{
                         backgroundColor:
-                          skin === 'aurora'
-                            ? '#FF9E5E'
+                          skin === 'aurora' ||
+                          skin === 'pixel' ||
+                          skin === 'cyberpunk' ||
+                          skin === 'rhythm'
+                            ? '#FFB94F'
                             : BP_LEVEL_META[mbComparison.morning.level].dotColor,
                       }}
                     />
@@ -418,11 +442,21 @@ export function HomeTab({
                     className="compare-level-tag"
                     style={{
                       backgroundColor:
-                        skin === 'ocean' || skin === 'desert' || skin === 'aurora'
+                        skin === 'ocean' ||
+                        skin === 'desert' ||
+                        skin === 'aurora' ||
+                        skin === 'pixel' ||
+                        skin === 'cyberpunk' ||
+                        skin === 'rhythm'
                           ? 'rgba(255, 255, 255, 0.16)'
                           : BP_LEVEL_META[mbComparison.bedtime.level].softBg,
                       color:
-                        skin === 'ocean' || skin === 'desert' || skin === 'aurora'
+                        skin === 'ocean' ||
+                        skin === 'desert' ||
+                        skin === 'aurora' ||
+                        skin === 'pixel' ||
+                        skin === 'cyberpunk' ||
+                        skin === 'rhythm'
                           ? '#F0F8FF'
                           : BP_LEVEL_META[mbComparison.bedtime.level].textColor,
                     }}
@@ -435,8 +469,12 @@ export function HomeTab({
                             ? '#8FE3FF'
                             : skin === 'desert'
                             ? '#F5B58B'
-                            : skin === 'aurora'
-                            ? '#FF7E8A'
+                            : skin === 'aurora' || skin === 'rhythm'
+                            ? '#FF7E9D'
+                            : skin === 'cyberpunk'
+                            ? '#C878FF'
+                            : skin === 'pixel'
+                            ? '#50E38C'
                             : BP_LEVEL_META[mbComparison.bedtime.level].dotColor,
                       }}
                     />

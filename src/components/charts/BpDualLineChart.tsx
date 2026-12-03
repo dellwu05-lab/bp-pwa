@@ -64,6 +64,34 @@ const CHART_PALETTE: Record<
     axis: 'rgba(155, 195, 215, 0.34)',
     text: '#DCEFF7',
   },
+  pixel: {
+    sys: '#FF6B6B',
+    dia: '#50E38C',
+    grid: 'rgba(242, 223, 173, 0.2)',
+    axis: '#F2DFAD',
+    text: '#F9EBC4',
+  },
+  cyberpunk: {
+    sys: '#FF6B4A',
+    dia: '#20F6A8',
+    grid: 'rgba(0, 240, 255, 0.14)',
+    axis: 'rgba(0, 240, 255, 0.42)',
+    text: '#C8F4FF',
+  },
+  jrpg: {
+    sys: '#DF7F39',
+    dia: '#4D9D5B',
+    grid: 'rgba(176, 145, 92, 0.22)',
+    axis: '#B99860',
+    text: '#5A4329',
+  },
+  rhythm: {
+    sys: '#FF7852',
+    dia: '#37F69A',
+    grid: 'rgba(178, 152, 240, 0.16)',
+    axis: 'rgba(178, 152, 240, 0.35)',
+    text: '#E6DCFF',
+  },
 };
 
 export function BpDualLineChart({
@@ -73,10 +101,10 @@ export function BpDualLineChart({
   skin = 'classic',
 }: BpDualLineChartProps) {
   const width = 340;
-  const height = 182;
+  const height = 186;
   const padLeft = 34;
   const padRight = 16;
-  const padTop = 24;
+  const padTop = 26;
   const padBottom = 26;
 
   const plotW = width - padLeft - padRight;
@@ -124,8 +152,25 @@ export function BpDualLineChart({
   const bandMid = getY(Math.min(yMax, Math.max(yMin, 90)));
   const bandBottom = getY(Math.max(yMin, diaLowMax));
 
-  const useAreaFill = skin === 'alpine' || skin === 'desert' || skin === 'aurora';
-  const useSolidDots = skin === 'alpine' || skin === 'desert' || skin === 'aurora';
+  const useAreaFill =
+    skin === 'alpine' ||
+    skin === 'desert' ||
+    skin === 'aurora' ||
+    skin === 'cyberpunk' ||
+    skin === 'jrpg' ||
+    skin === 'rhythm';
+  const useSolidDots =
+    skin === 'alpine' ||
+    skin === 'desert' ||
+    skin === 'aurora' ||
+    skin === 'cyberpunk' ||
+    skin === 'rhythm';
+
+  // 音遊風等化器音波柱高度序列
+  const eqHeights = [
+    6, 12, 8, 18, 24, 14, 10, 20, 28, 16, 11, 22, 17, 9, 25, 19, 13, 21, 15, 9, 18, 26, 14, 10,
+    22, 16, 8, 14, 20, 12, 7,
+  ];
 
   return (
     <div className="chart-wrap">
@@ -252,11 +297,48 @@ export function BpDualLineChart({
             fill={
               skin === 'alpine'
                 ? 'url(#alpineAreaGrad)'
-                : skin === 'desert'
+                : skin === 'desert' || skin === 'jrpg'
                 ? 'url(#desertAreaGrad)'
                 : 'url(#auroraAreaGrad)'
             }
           />
+        )}
+
+        {/* 日系奇幻風：背景淡金星座連線 */}
+        {skin === 'jrpg' && (
+          <g stroke="#C9A86A" strokeWidth="0.9" strokeOpacity="0.45" fill="#D4AF62">
+            <polyline points="52,58 84,42 118,52 104,74" fill="none" />
+            <circle cx="52" cy="58" r="2" />
+            <circle cx="84" cy="42" r="2.2" />
+            <circle cx="118" cy="52" r="1.8" />
+            <circle cx="104" cy="74" r="1.8" />
+            <polyline points="244,44 274,56 302,38 292,70" fill="none" />
+            <circle cx="244" cy="44" r="2" />
+            <circle cx="274" cy="56" r="2.2" />
+            <circle cx="302" cy="38" r="2" />
+            <circle cx="292" cy="70" r="1.8" />
+          </g>
+        )}
+
+        {/* 二次元音遊風：中間霓虹音波等化器柱狀 */}
+        {skin === 'rhythm' && (
+          <g opacity="0.45">
+            {eqHeights.map((h, idx) => {
+              const x = padLeft + 10 + idx * ((plotW - 20) / eqHeights.length);
+              const cy = padTop + plotH * 0.56;
+              return (
+                <rect
+                  key={`eq-${idx}`}
+                  x={x}
+                  y={cy - h / 2}
+                  width="3"
+                  height={h}
+                  rx="1.5"
+                  fill={idx % 2 === 0 ? '#FF6E7A' : '#32F2B6'}
+                />
+              );
+            })}
+          </g>
         )}
 
         {/* 水平虛線網格與 Y 軸刻度 */}
@@ -270,7 +352,7 @@ export function BpDualLineChart({
                 x2={width - padRight}
                 y2={y}
                 stroke={palette.grid}
-                strokeDasharray="2 3"
+                strokeDasharray={skin === 'pixel' ? '4 4' : '2 3'}
                 strokeWidth="1"
               />
               <text
@@ -293,7 +375,7 @@ export function BpDualLineChart({
           x2={padLeft}
           y2={padTop + plotH}
           stroke={palette.axis}
-          strokeWidth="1"
+          strokeWidth={skin === 'pixel' ? '2' : '1'}
         />
         <line
           x1={padLeft}
@@ -301,7 +383,7 @@ export function BpDualLineChart({
           x2={width - padRight}
           y2={padTop + plotH}
           stroke={palette.axis}
-          strokeWidth="1"
+          strokeWidth={skin === 'pixel' ? '2' : '1'}
         />
 
         {/* 折線 */}
@@ -312,16 +394,16 @@ export function BpDualLineChart({
               fill="none"
               stroke={palette.sys}
               strokeWidth="3.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeLinecap={skin === 'pixel' ? 'square' : 'round'}
+              strokeLinejoin={skin === 'pixel' ? 'miter' : 'round'}
             />
             <path
               d={diaPath}
               fill="none"
               stroke={palette.dia}
               strokeWidth="3.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeLinecap={skin === 'pixel' ? 'square' : 'round'}
+              strokeLinejoin={skin === 'pixel' ? 'miter' : 'round'}
             />
           </>
         )}
@@ -342,17 +424,42 @@ export function BpDualLineChart({
 
           return (
             <g key={`${p.timestamp}-${i}`}>
-              {showVal && (
-                <text
-                  x={cx}
-                  y={cySys - (dense ? 8 : 12)}
-                  textAnchor="middle"
-                  fontSize={dense ? '8.5' : '9.5'}
-                  fontWeight="600"
-                  fill={palette.text}
-                >
-                  {dense ? Math.round(p.sys) : p.sys.toFixed(1)}
-                </text>
+              {showVal && skin === 'cyberpunk' && !dense ? (
+                <g>
+                  <rect
+                    x={cx - 17}
+                    y={cySys - 22}
+                    width="34"
+                    height="13"
+                    rx="3"
+                    fill="rgba(34, 18, 28, 0.9)"
+                    stroke="#FF6B4A"
+                    strokeWidth="0.9"
+                  />
+                  <text
+                    x={cx}
+                    y={cySys - 12.5}
+                    textAnchor="middle"
+                    fontSize="8.5"
+                    fontWeight="700"
+                    fill="#FFD3C4"
+                  >
+                    {p.sys.toFixed(1)}
+                  </text>
+                </g>
+              ) : (
+                showVal && (
+                  <text
+                    x={cx}
+                    y={cySys - (dense ? 8 : 12)}
+                    textAnchor="middle"
+                    fontSize={dense ? '8.5' : '9.5'}
+                    fontWeight="600"
+                    fill={skin === 'rhythm' ? '#FFB59E' : palette.text}
+                  >
+                    {dense ? Math.round(p.sys) : p.sys.toFixed(1)}
+                  </text>
+                )
               )}
 
               {skin === 'ocean' && !dense ? (
@@ -365,14 +472,40 @@ export function BpDualLineChart({
                     strokeLinejoin="round"
                   />
                 </g>
+              ) : skin === 'jrpg' && !dense ? (
+                <g transform={`translate(${cx - 8}, ${cySys - 8})`}>
+                  <polygon
+                    points="8,0 10.3,5.2 16,6 11.6,9.8 12.8,15.5 8,12.4 3.2,15.5 4.4,9.8 0,6 5.7,5.2"
+                    fill="#F8D26A"
+                    stroke="#C76A2B"
+                    strokeWidth="1.3"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ) : skin === 'pixel' ? (
+                <rect
+                  x={cx - (dense ? 3 : 4.5)}
+                  y={cySys - (dense ? 3 : 4.5)}
+                  width={dense ? 6 : 9}
+                  height={dense ? 6 : 9}
+                  fill={palette.sys}
+                  stroke="#FFF7D6"
+                  strokeWidth="1.5"
+                />
               ) : useSolidDots ? (
                 <circle
                   cx={cx}
                   cy={cySys}
                   r={dense ? '3.4' : '5.2'}
                   fill={palette.sys}
-                  stroke={skin === 'aurora' ? 'rgba(255, 194, 155, 0.7)' : '#FFFFFF'}
-                  strokeWidth={skin === 'aurora' ? '2' : '1.4'}
+                  stroke={
+                    skin === 'aurora' || skin === 'cyberpunk' || skin === 'rhythm'
+                      ? 'rgba(255, 204, 168, 0.78)'
+                      : '#FFFFFF'
+                  }
+                  strokeWidth={
+                    skin === 'aurora' || skin === 'cyberpunk' || skin === 'rhythm' ? '2' : '1.4'
+                  }
                 />
               ) : (
                 <circle
@@ -385,17 +518,42 @@ export function BpDualLineChart({
                 />
               )}
 
-              {showVal && (
-                <text
-                  x={cx}
-                  y={cyDia - (dense ? 8 : 12)}
-                  textAnchor="middle"
-                  fontSize={dense ? '8.5' : '9.5'}
-                  fontWeight="600"
-                  fill={palette.text}
-                >
-                  {dense ? Math.round(p.dia) : p.dia.toFixed(1)}
-                </text>
+              {showVal && skin === 'cyberpunk' && !dense ? (
+                <g>
+                  <rect
+                    x={cx - 15}
+                    y={cyDia - 22}
+                    width="30"
+                    height="13"
+                    rx="3"
+                    fill="rgba(10, 34, 38, 0.92)"
+                    stroke="#20F6A8"
+                    strokeWidth="0.9"
+                  />
+                  <text
+                    x={cx}
+                    y={cyDia - 12.5}
+                    textAnchor="middle"
+                    fontSize="8.5"
+                    fontWeight="700"
+                    fill="#B7FFE3"
+                  >
+                    {p.dia.toFixed(1)}
+                  </text>
+                </g>
+              ) : (
+                showVal && (
+                  <text
+                    x={cx}
+                    y={cyDia - (dense ? 8 : 12)}
+                    textAnchor="middle"
+                    fontSize={dense ? '8.5' : '9.5'}
+                    fontWeight="600"
+                    fill={skin === 'rhythm' ? '#9AFFCE' : palette.text}
+                  >
+                    {dense ? Math.round(p.dia) : p.dia.toFixed(1)}
+                  </text>
+                )
               )}
 
               {skin === 'ocean' && !dense ? (
@@ -411,14 +569,40 @@ export function BpDualLineChart({
                   <line x1="7" y1="11.2" x2="7" y2="3.6" stroke="#D9A87E" strokeWidth="0.7" />
                   <line x1="7" y1="11.2" x2="9" y2="4.2" stroke="#D9A87E" strokeWidth="0.7" />
                 </g>
+              ) : skin === 'jrpg' && !dense ? (
+                <g transform={`translate(${cx - 8}, ${cyDia - 8})`}>
+                  <polygon
+                    points="8,0 10.3,5.2 16,6 11.6,9.8 12.8,15.5 8,12.4 3.2,15.5 4.4,9.8 0,6 5.7,5.2"
+                    fill="#B7F0B2"
+                    stroke="#3C8D50"
+                    strokeWidth="1.3"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ) : skin === 'pixel' ? (
+                <rect
+                  x={cx - (dense ? 3 : 4.5)}
+                  y={cyDia - (dense ? 3 : 4.5)}
+                  width={dense ? 6 : 9}
+                  height={dense ? 6 : 9}
+                  fill={palette.dia}
+                  stroke="#FFF7D6"
+                  strokeWidth="1.5"
+                />
               ) : useSolidDots ? (
                 <circle
                   cx={cx}
                   cy={cyDia}
                   r={dense ? '3.4' : '5.2'}
                   fill={palette.dia}
-                  stroke={skin === 'aurora' ? 'rgba(155, 255, 214, 0.7)' : '#FFFFFF'}
-                  strokeWidth={skin === 'aurora' ? '2' : '1.4'}
+                  stroke={
+                    skin === 'aurora' || skin === 'cyberpunk' || skin === 'rhythm'
+                      ? 'rgba(155, 255, 214, 0.78)'
+                      : '#FFFFFF'
+                  }
+                  strokeWidth={
+                    skin === 'aurora' || skin === 'cyberpunk' || skin === 'rhythm' ? '2' : '1.4'
+                  }
                 />
               ) : (
                 <circle
