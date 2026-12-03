@@ -26,7 +26,7 @@ body {
   padding: 0;
   background-color: #E9ECEF;
   color: var(--text-main);
-  font-family: var(--font-noto-tc), -apple-system, BlinkMacSystemFont, 'PingFang TC',
+  font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC',
     'Microsoft JhengHei', sans-serif;
   -webkit-font-smoothing: antialiased;
 }

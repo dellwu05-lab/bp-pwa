@@ -1,13 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Noto_Sans_TC } from 'next/font/google';
 import './globals.css';
-
-const notoSansTc = Noto_Sans_TC({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-tc',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: '血壓隨手記 — 智慧血壓健康管理 PWA',
@@ -39,7 +31,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-Hant" className={notoSansTc.variable}>
+    <html lang="zh-Hant">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
