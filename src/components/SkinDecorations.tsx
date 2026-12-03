@@ -259,5 +259,211 @@ export function CutePeriodSticker({ mode }: { mode: 'morning' | 'bedtime' }) {
  */
 export function AppSkinBackground({ skin }: { skin: SkinId }) {
   if (skin === 'ocean') return <OceanTopCornerArt />;
+  if (skin === 'alpine') return <AlpineTopBgArt />;
+  if (skin === 'aurora') return <AuroraTopBgArt />;
   return null;
+}
+
+/**
+ * 高山與苔原：頂部山脈積雪與松樹林背景裝飾
+ */
+export function AlpineTopBgArt() {
+  return (
+    <div className="skin-bg-art alpine-top-art" aria-hidden="true">
+      <svg viewBox="0 0 440 260" width="100%" height="100%" preserveAspectRatio="none">
+        {/* 遠山與等高線 */}
+        <path
+          d="M0,128 L65,76 L122,108 L195,58 L270,104 L345,52 L440,102 L440,260 L0,260 Z"
+          fill="#CFDAD9"
+          opacity="0.6"
+        />
+        <path
+          d="M0,152 L88,98 L166,134 L250,86 L332,126 L440,80 L440,260 L0,260 Z"
+          fill="#B6C6C3"
+          opacity="0.5"
+        />
+        {/* 山頂白雪高光 */}
+        <polygon points="195,58 175,78 194,74 214,82" fill="#FFFFFF" opacity="0.8" />
+        <polygon points="345,52 325,74 348,69 366,78" fill="#FFFFFF" opacity="0.82" />
+        {/* 左右側松樹剪影 */}
+        <g fill="#3E5C4E" opacity="0.72">
+          <polygon points="12,118 0,156 24,156" />
+          <polygon points="12,134 -2,178 26,178" />
+          <polygon points="34,136 22,172 46,172" />
+          <polygon points="424,108 408,152 440,152" />
+          <polygon points="424,126 404,176 444,176" />
+          <polygon points="398,136 384,174 412,174" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 高山與苔原：血壓卡片內的雪山手繪線條與左下高山雪絨花/松果點綴
+ */
+export function AlpineCardArt() {
+  return (
+    <div className="card-corner-art" aria-hidden="true">
+      {/* 右上雪山素描 */}
+      <svg className="alpine-card-peak" viewBox="0 0 180 70" width="168" height="64">
+        <path
+          d="M8,64 L54,28 L82,46 L118,12 L152,44 L176,34"
+          fill="none"
+          stroke="#B5C4C2"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M118,12 L106,36 L118,30 L132,38 Z" fill="#E3ECEB" opacity="0.85" />
+        <path d="M54,28 L44,44 L55,40 L64,46 Z" fill="#E3ECEB" opacity="0.75" />
+      </svg>
+      {/* 左下松果與高山小白花 */}
+      <svg className="alpine-card-flora" viewBox="0 0 110 74" width="96" height="64">
+        <path d="M6,68 C16,52 24,42 36,30" fill="none" stroke="#6E8778" strokeWidth="1.6" />
+        <circle cx="24" cy="24" r="3.4" fill="#E8C96D" />
+        <g fill="#FFFFFF" stroke="#9AAFA3" strokeWidth="0.9">
+          <ellipse cx="24" cy="17" rx="2.5" ry="5" />
+          <ellipse cx="24" cy="31" rx="2.5" ry="5" />
+          <ellipse cx="17" cy="24" rx="5" ry="2.5" />
+          <ellipse cx="31" cy="24" rx="5" ry="2.5" />
+        </g>
+        <ellipse cx="44" cy="60" rx="10" ry="7" transform="rotate(-24 44 60)" fill="#8B684E" stroke="#684B36" strokeWidth="1.2" />
+        <path d="M60,68 C70,60 80,55 96,52" fill="none" stroke="#6E8778" strokeWidth="1.5" />
+        <ellipse cx="76" cy="59" rx="5" ry="2.2" transform="rotate(-25 76 59)" fill="#7E9B87" />
+        <ellipse cx="86" cy="55" rx="5" ry="2.2" transform="rotate(-20 86 55)" fill="#7E9B87" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 沙漠與綠洲：血壓卡片上的沙紋、蘆薈葉與小仙人掌點綴
+ */
+export function DesertCardArt() {
+  return (
+    <div className="card-corner-art" aria-hidden="true">
+      {/* 右上棕櫚/沙漠葉影 */}
+      <svg className="desert-card-palm" viewBox="0 0 84 84" width="70" height="70">
+        <path d="M84,12 C62,14 44,24 28,36 C48,26 66,22 84,22 Z" fill="#7D967A" opacity="0.65" />
+        <path d="M84,26 C64,30 48,40 34,54 C52,44 68,38 84,36 Z" fill="#6E896B" opacity="0.6" />
+        <path d="M84,40 C68,46 56,56 46,68 C60,58 72,52 84,50 Z" fill="#88A184" opacity="0.55" />
+      </svg>
+      {/* 左下蘆薈與沙波 */}
+      <svg className="desert-card-aloe" viewBox="0 0 96 68" width="84" height="60">
+        <path d="M0,52 Q24,42 48,54 T96,52 L96,68 L0,68 Z" fill="#EBD3B0" opacity="0.65" />
+        <path d="M6,52 C2,34 8,20 18,8 C16,24 14,38 14,52 Z" fill="#6E947A" />
+        <path d="M12,52 C14,36 22,26 32,18 C26,32 22,42 20,52 Z" fill="#85AA8E" />
+        <path d="M4,52 C-2,40 0,28 6,18 C6,32 8,42 10,52 Z" fill="#5D8269" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 沙漠與綠洲：晨間金沙日出 / 睡前晚霞沙丘小景
+ */
+export function DesertPeriodArt({ mode }: { mode: 'morning' | 'bedtime' }) {
+  if (mode === 'morning') {
+    return (
+      <svg className="period-bg-svg" viewBox="0 0 180 96" preserveAspectRatio="none" aria-hidden="true">
+        <circle cx="112" cy="28" r="11" fill="#F2AE52" opacity="0.85" />
+        <circle cx="112" cy="28" r="17" fill="#FAD48B" opacity="0.35" />
+        <path d="M0,74 Q54,54 114,72 T180,66 L180,96 L0,96 Z" fill="#DFAA68" opacity="0.58" />
+        <path d="M84,96 Q130,62 180,74 L180,96 Z" fill="#CA8C4C" opacity="0.52" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="period-bg-svg" viewBox="0 0 180 96" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M114,16 A10,10 0 1,0 126,30 A8,8 0 1,1 114,16 Z" fill="#FDE7A8" />
+      <circle cx="136" cy="18" r="1.4" fill="#FFF2C6" opacity="0.85" />
+      <circle cx="152" cy="28" r="1.1" fill="#FFF2C6" opacity="0.7" />
+      <path d="M0,78 Q60,58 124,76 T180,68 L180,96 L0,96 Z" fill="#46445B" opacity="0.68" />
+      <path d="M96,96 Q138,66 180,78 L180,96 Z" fill="#323348" opacity="0.72" />
+    </svg>
+  );
+}
+
+/**
+ * 極光與星空：深邃星空、翠綠與夢幻紫極光帶、流星與寒帶松林剪影
+ */
+export function AuroraTopBgArt() {
+  return (
+    <div className="skin-bg-art aurora-top-art" aria-hidden="true">
+      <svg viewBox="0 0 440 420" width="100%" height="100%" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="auroraGreenGlow" cx="62%" cy="32%" r="55%">
+            <stop offset="0%" stopColor="#2EE5A8" stopOpacity="0.46" />
+            <stop offset="55%" stopColor="#1B8A80" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#0B1320" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="auroraVioletGlow" cx="22%" cy="28%" r="48%">
+            <stop offset="0%" stopColor="#925FF0" stopOpacity="0.42" />
+            <stop offset="60%" stopColor="#462F82" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#0B1320" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="440" height="420" fill="url(#auroraGreenGlow)" />
+        <rect width="440" height="420" fill="url(#auroraVioletGlow)" />
+        {/* 極光流動波帶 */}
+        <path
+          d="M-20,175 Q95,95 215,135 T460,82"
+          fill="none"
+          stroke="#46F0B4"
+          strokeWidth="36"
+          strokeOpacity="0.14"
+          strokeLinecap="round"
+        />
+        <path
+          d="M-10,210 Q130,130 260,168 T455,118"
+          fill="none"
+          stroke="#A876FF"
+          strokeWidth="28"
+          strokeOpacity="0.15"
+          strokeLinecap="round"
+        />
+        {/* 流星與點點繁星 */}
+        <line x1="278" y1="36" x2="228" y2="68" stroke="#E0F9FF" strokeWidth="1.6" strokeOpacity="0.85" strokeLinecap="round" />
+        <circle cx="278" cy="36" r="2" fill="#FFFFFF" />
+        <circle cx="52" cy="48" r="1.3" fill="#FFFFFF" opacity="0.8" />
+        <circle cx="122" cy="24" r="1.1" fill="#D5F6FF" opacity="0.7" />
+        <circle cx="348" cy="44" r="1.4" fill="#FFFFFF" opacity="0.85" />
+        <circle cx="394" cy="96" r="1.2" fill="#D5F6FF" opacity="0.75" />
+        <circle cx="88" cy="112" r="1" fill="#FFFFFF" opacity="0.65" />
+        <circle cx="298" cy="108" r="1.2" fill="#A6FFE4" opacity="0.8" />
+        {/* 寒帶針葉林剪影 */}
+        <g fill="#08111D" opacity="0.85">
+          <polygon points="18,320 0,385 36,385" />
+          <polygon points="48,336 30,395 66,395" />
+          <polygon points="418,318 398,386 438,386" />
+          <polygon points="386,338 368,396 404,396" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * 極光與星空：晨間微曦 / 睡前極光星空小景
+ */
+export function AuroraPeriodArt({ mode }: { mode: 'morning' | 'bedtime' }) {
+  if (mode === 'morning') {
+    return (
+      <svg className="period-bg-svg" viewBox="0 0 180 96" preserveAspectRatio="none" aria-hidden="true">
+        <circle cx="144" cy="58" r="14" fill="#FFE09C" opacity="0.92" />
+        <circle cx="144" cy="58" r="24" fill="#FBB95C" opacity="0.32" />
+        <line x1="120" y1="18" x2="102" y2="30" stroke="#FFF4D6" strokeWidth="1.2" opacity="0.7" />
+        <path d="M0,76 Q62,62 126,78 T180,70 L180,96 L0,96 Z" fill="#1D2638" opacity="0.7" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="period-bg-svg" viewBox="0 0 180 96" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M100,12 Q128,28 156,16" fill="none" stroke="#3CE39B" strokeWidth="14" strokeOpacity="0.24" strokeLinecap="round" />
+      <path d="M144,34 A11,11 0 1,0 158,50 A8.5,8.5 0 1,1 144,34 Z" fill="#E6F2FF" opacity="0.92" />
+      <circle cx="118" cy="20" r="1.2" fill="#FFFFFF" opacity="0.8" />
+      <circle cx="132" cy="34" r="1.1" fill="#A6FFE4" opacity="0.8" />
+      <path d="M0,78 Q60,64 122,78 T180,70 L180,96 L0,96 Z" fill="#0B1424" opacity="0.78" />
+    </svg>
+  );
 }

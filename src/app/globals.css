@@ -3163,3 +3163,497 @@ html[data-skin='cute'] body {
   background: #DFD0BA;
   color: #3D2E25;
 }
+
+/* 卡片內角落裝飾定位共用 */
+.card-corner-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 0;
+}
+
+.bp-hero-card > *:not(.card-corner-art):not(.ocean-droplets):not(.cute-bunny-topper) {
+  position: relative;
+  z-index: 1;
+}
+
+.alpine-card-peak {
+  position: absolute;
+  top: 42px;
+  right: 4px;
+  opacity: 0.72;
+}
+
+.alpine-card-flora {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  opacity: 0.85;
+}
+
+.desert-card-palm {
+  position: absolute;
+  top: 44px;
+  right: 0;
+}
+
+.desert-card-aloe {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+/* =========================================
+   SKIN 4: 高山、苔原與山脈 (data-skin="alpine")
+   ========================================= */
+[data-skin='alpine'] {
+  --bg-page: #E6ECEB;
+  --bg-card: rgba(249, 251, 249, 0.94);
+  --primary: #2D4F40;
+  --primary-dark: #203A2E;
+  --primary-soft: #DCE6E3;
+  --primary-soft-text: #2D4F40;
+  --text-main: #233834;
+  --text-secondary: #5C726E;
+  --text-muted: #8BA09C;
+  --radius-card: 20px;
+  --shadow-card: 0 4px 16px rgba(35, 56, 52, 0.08);
+}
+
+[data-skin='alpine'] .app-shell {
+  background: linear-gradient(180deg, #E8EEED 0%, #D9E2E0 45%, #CFDAD8 100%);
+}
+
+[data-skin='alpine'] .surface-card,
+[data-skin='alpine'] .month-nav-card,
+[data-skin='alpine'] .faq-card,
+[data-skin='alpine'] .breathe-hero-card,
+[data-skin='alpine'] .bp-breathe-card,
+[data-skin='alpine'] .breathe-list-card,
+[data-skin='alpine'] .log-record-card {
+  background: rgba(249, 251, 250, 0.94);
+  border: 1.5px solid #C6D2D0;
+}
+
+[data-skin='alpine'] .sample-banner {
+  background: rgba(226, 235, 233, 0.9);
+  border: 1px solid #C6D3D1;
+  color: #2B423D;
+}
+
+[data-skin='alpine'] .range-segment {
+  background: rgba(248, 250, 249, 0.92);
+  border: 1.5px solid #809390;
+}
+
+[data-skin='alpine'] .range-seg-btn.active {
+  background: #2C4C3E;
+  color: #FFFFFF;
+}
+
+[data-skin='alpine'] .share-pill-btn,
+[data-skin='alpine'] .skin-quick-btn,
+[data-skin='alpine'] .account-mini-btn:not(.signed-in) {
+  background: rgba(248, 250, 249, 0.92);
+  border-color: #93A5A2;
+  color: #264038;
+}
+
+[data-skin='alpine'] .hero-num {
+  color: #28423F;
+}
+
+[data-skin='alpine'] .card-primary-cta {
+  background: linear-gradient(135deg, #325747 0%, #244033 100%);
+  border-radius: 14px;
+}
+
+[data-skin='alpine'] .fab-add-btn {
+  background: #2C4C3E;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(35, 62, 50, 0.34);
+}
+
+[data-skin='alpine'] .compare-panel.morning {
+  background: #FCF4DF;
+  border: 1px solid #E7CA8E;
+}
+
+[data-skin='alpine'] .compare-panel.bedtime {
+  background: #E2EBF0;
+  border: 1px solid #B5C7D1;
+}
+
+[data-skin='alpine'] .floating-nav {
+  background: rgba(34, 60, 49, 0.96);
+  border: 1px solid rgba(154, 186, 173, 0.28);
+}
+
+[data-skin='alpine'] .nav-item {
+  color: #A7C2B7;
+}
+
+[data-skin='alpine'] .nav-item-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+/* =========================================
+   SKIN 5: 沙漠、綠洲與曠野 (data-skin="desert")
+   ========================================= */
+[data-skin='desert'] {
+  --bg-page: #F2E2C7;
+  --bg-card: #FBF4E7;
+  --primary: #B8603F;
+  --primary-dark: #9D4E31;
+  --primary-soft: #F2DFC8;
+  --primary-soft-text: #8C4A30;
+  --text-main: #4A3324;
+  --text-secondary: #856853;
+  --text-muted: #AE937D;
+  --radius-card: 22px;
+  --shadow-card: 0 4px 16px rgba(145, 97, 56, 0.11);
+}
+
+[data-skin='desert'] .app-shell {
+  background: repeating-linear-gradient(
+      172deg,
+      rgba(222, 187, 138, 0.14) 0px,
+      rgba(222, 187, 138, 0.14) 18px,
+      transparent 18px,
+      transparent 44px
+    ),
+    linear-gradient(180deg, #F6E9D1 0%, #EED9B7 100%);
+}
+
+[data-skin='desert'] .surface-card,
+[data-skin='desert'] .month-nav-card,
+[data-skin='desert'] .faq-card,
+[data-skin='desert'] .breathe-hero-card,
+[data-skin='desert'] .bp-breathe-card,
+[data-skin='desert'] .breathe-list-card,
+[data-skin='desert'] .log-record-card {
+  background: #FBF4E7;
+  border: 1.5px solid #DFC6A2;
+}
+
+[data-skin='desert'] .sample-banner {
+  background: #F5E6CD;
+  border: 1px solid #DFC49E;
+  color: #5C402D;
+}
+
+[data-skin='desert'] .range-segment {
+  background: #FBF3E4;
+  border: 1.5px solid #C89E7A;
+}
+
+[data-skin='desert'] .range-seg-btn.active {
+  background: #C46B48;
+  color: #FFFFFF;
+}
+
+[data-skin='desert'] .share-pill-btn,
+[data-skin='desert'] .skin-quick-btn,
+[data-skin='desert'] .account-mini-btn:not(.signed-in) {
+  background: #FBF3E4;
+  border-color: #CFA782;
+  color: #7D462B;
+}
+
+[data-skin='desert'] .hero-num {
+  color: #9E4B32;
+}
+
+[data-skin='desert'] .card-primary-cta {
+  background: linear-gradient(135deg, #C16845 0%, #A95436 100%);
+  border-radius: 14px;
+}
+
+[data-skin='desert'] .fab-add-btn {
+  background: linear-gradient(135deg, #B8603F 0%, #5B7D69 100%);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(132, 74, 46, 0.34);
+}
+
+[data-skin='desert'] .compare-panel.morning {
+  background: linear-gradient(180deg, #FDEAC4 0%, #F1CA8F 100%);
+  border: 1px solid #E4BA7B;
+}
+
+[data-skin='desert'] .compare-panel.bedtime {
+  background: linear-gradient(180deg, #4F5B78 0%, #866B7B 56%, #B47A6D 100%);
+  color: #FFFFFF;
+}
+
+[data-skin='desert'] .compare-panel.bedtime .compare-period-name,
+[data-skin='desert'] .compare-panel.bedtime .compare-bp-value strong {
+  color: #FFFFFF;
+}
+
+[data-skin='desert'] .compare-panel.bedtime .compare-count,
+[data-skin='desert'] .compare-panel.bedtime .compare-bp-value span {
+  color: #F4DFD5;
+}
+
+[data-skin='desert'] .compare-panel.bedtime .compare-icon-badge.bedtime {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FDE7A8;
+}
+
+[data-skin='desert'] .floating-nav {
+  background: rgba(232, 203, 159, 0.96);
+  border: 1px solid #D3B282;
+}
+
+[data-skin='desert'] .nav-item {
+  color: #6B4D36;
+}
+
+[data-skin='desert'] .nav-item-active {
+  background: rgba(255, 248, 236, 0.72);
+  color: #B45938;
+}
+
+/* =========================================
+   SKIN 6: 極光、寒帶森林與星空 (data-skin="aurora" — 暗色玻璃模式)
+   ========================================= */
+[data-skin='aurora'] {
+  --bg-page: #0B1320;
+  --bg-card: rgba(18, 32, 49, 0.76);
+  --primary: #2FA98F;
+  --primary-dark: #238873;
+  --primary-soft: rgba(47, 169, 143, 0.2);
+  --primary-soft-text: #7CF2D2;
+  --text-main: #EEF7FB;
+  --text-secondary: #9BB7C7;
+  --text-muted: #6C899A;
+  --chart-grid: rgba(155, 195, 215, 0.16);
+  --chart-axis: rgba(155, 195, 215, 0.34);
+  --chart-text: #DCEFF7;
+  --radius-card: 22px;
+  --shadow-card: 0 10px 30px rgba(2, 8, 18, 0.55);
+}
+
+[data-skin='aurora'].app-viewport,
+html[data-skin='aurora'] body {
+  background-color: #060B14;
+}
+
+[data-skin='aurora'] .app-shell {
+  background: linear-gradient(180deg, #091322 0%, #0E1F31 42%, #0B1726 100%);
+  color: var(--text-main);
+}
+
+[data-skin='aurora'] .aurora-top-art {
+  height: 420px;
+}
+
+[data-skin='aurora'] .surface-card,
+[data-skin='aurora'] .month-nav-card,
+[data-skin='aurora'] .faq-card,
+[data-skin='aurora'] .breathe-hero-card,
+[data-skin='aurora'] .bp-breathe-card,
+[data-skin='aurora'] .breathe-list-card,
+[data-skin='aurora'] .log-record-card {
+  background: rgba(18, 33, 51, 0.76);
+  border: 1px solid rgba(108, 224, 200, 0.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+[data-skin='aurora'] .sample-banner {
+  background: rgba(27, 50, 72, 0.72);
+  border: 1px solid rgba(108, 224, 200, 0.25);
+  color: #CFE9F2;
+}
+
+[data-skin='aurora'] .range-segment {
+  background: rgba(18, 32, 49, 0.8);
+  border: 1px solid rgba(130, 185, 210, 0.28);
+}
+
+[data-skin='aurora'] .range-seg-btn {
+  color: #9BB7C7;
+}
+
+[data-skin='aurora'] .range-seg-btn.active {
+  background: linear-gradient(135deg, #2FA98F 0%, #3A6DB8 100%);
+  color: #FFFFFF;
+  box-shadow: 0 0 16px rgba(58, 217, 176, 0.45);
+}
+
+[data-skin='aurora'] .share-pill-btn,
+[data-skin='aurora'] .skin-quick-btn,
+[data-skin='aurora'] .account-mini-btn:not(.signed-in),
+[data-skin='aurora'] .circle-white-btn,
+[data-skin='aurora'] .month-arrow-btn,
+[data-skin='aurora'] .filter-pill:not(.filter-pill-active) {
+  background: rgba(22, 39, 59, 0.86);
+  border: 1px solid rgba(130, 185, 210, 0.28);
+  color: #DDF3FB;
+}
+
+[data-skin='aurora'] .hero-sys-num {
+  color: #FF7E4D;
+  text-shadow: 0 0 16px rgba(255, 126, 77, 0.45);
+}
+
+[data-skin='aurora'] .hero-dia-num {
+  color: #46F0A5;
+  text-shadow: 0 0 16px rgba(70, 240, 165, 0.45);
+}
+
+[data-skin='aurora'] .hero-unit,
+[data-skin='aurora'] .dual-legend {
+  color: #A7C4D4;
+}
+
+[data-skin='aurora'] .card-primary-cta {
+  background: linear-gradient(135deg, rgba(46, 155, 132, 0.88) 0%, rgba(28, 108, 114, 0.92) 100%);
+  border: 1px solid rgba(102, 242, 202, 0.55);
+  box-shadow: 0 6px 20px rgba(34, 184, 152, 0.28);
+}
+
+[data-skin='aurora'] .fab-add-btn {
+  background: linear-gradient(135deg, #2D9A89 0%, #1F5B78 100%);
+  border-radius: 999px;
+  border: 1px solid rgba(114, 245, 208, 0.6);
+  box-shadow: 0 6px 24px rgba(42, 208, 168, 0.42);
+}
+
+[data-skin='aurora'] .compare-panel.morning {
+  background: linear-gradient(135deg, #223045 0%, #564D4C 58%, #9A7243 100%);
+  border: 1px solid rgba(255, 214, 148, 0.35);
+}
+
+[data-skin='aurora'] .compare-panel.bedtime {
+  background: linear-gradient(135deg, #16243D 0%, #2C3461 58%, #1C4E60 100%);
+  border: 1px solid rgba(114, 232, 212, 0.32);
+}
+
+[data-skin='aurora'] .compare-panel.med-before,
+[data-skin='aurora'] .compare-panel.med-after {
+  background: rgba(25, 46, 68, 0.72);
+  border: 1px solid rgba(108, 224, 200, 0.22);
+}
+
+[data-skin='aurora'] .compare-panel .compare-period-name,
+[data-skin='aurora'] .compare-panel .compare-bp-value strong {
+  color: #FFFFFF;
+}
+
+[data-skin='aurora'] .compare-panel .compare-count,
+[data-skin='aurora'] .compare-panel .compare-bp-value span {
+  color: #CBDCE8;
+}
+
+[data-skin='aurora'] .compare-insight,
+[data-skin='aurora'] .inline-tip,
+[data-skin='aurora'] .subtle-range-pill,
+[data-skin='aurora'] .tracker-day-col,
+[data-skin='aurora'] .settings-row-btn,
+[data-skin='aurora'] .preset-btn:not(.preset-btn-active),
+[data-skin='aurora'] .skin-option-card {
+  background: rgba(24, 42, 64, 0.78);
+  border-color: rgba(130, 185, 210, 0.22);
+  color: #DCEEF7;
+}
+
+[data-skin='aurora'] .tracker-day-col.is-today {
+  background: rgba(47, 169, 143, 0.22);
+}
+
+[data-skin='aurora'] .slot-dot {
+  background: rgba(255, 255, 255, 0.12);
+  color: #7D99AA;
+}
+
+[data-skin='aurora'] .progress-bar-track,
+[data-skin='aurora'] .legend-divider {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+[data-skin='aurora'] .bar-safe-band {
+  opacity: 0.14;
+}
+
+[data-skin='aurora'] .bucket-card,
+[data-skin='aurora'] .month-day-stat {
+  filter: brightness(0.92) contrast(1.06);
+}
+
+[data-skin='aurora'] .calendar-day-num,
+[data-skin='aurora'] .faq-answer,
+[data-skin='aurora'] .legend-range-row,
+[data-skin='aurora'] .threshold-item,
+[data-skin='aurora'] .form-label {
+  color: #C7DEE9;
+}
+
+[data-skin='aurora'] .empty-circle-ring {
+  border-color: rgba(160, 198, 216, 0.35);
+}
+
+[data-skin='aurora'] .threshold-item input,
+[data-skin='aurora'] .text-input,
+[data-skin='aurora'] .auth-input-wrap {
+  background: rgba(12, 23, 37, 0.88);
+  border-color: rgba(130, 185, 210, 0.3);
+  color: #EEF7FB;
+}
+
+[data-skin='aurora'] .bottom-sheet,
+[data-skin='aurora'] .export-modal,
+[data-skin='aurora'] .breathe-session-modal {
+  background: #101E2E;
+  border: 1px solid rgba(108, 224, 200, 0.25);
+  color: #EEF7FB;
+}
+
+[data-skin='aurora'] .icon-circle-btn,
+[data-skin='aurora'] .choose-card:not(.choose-card-primary),
+[data-skin='aurora'] .metric-field,
+[data-skin='aurora'] .auth-mode-tabs,
+[data-skin='aurora'] .dual-step-pill:not(.active):not(.done) {
+  background: rgba(24, 42, 64, 0.85);
+  border-color: rgba(130, 185, 210, 0.24);
+  color: #DCEEF7;
+}
+
+[data-skin='aurora'] .choose-card-primary {
+  background: rgba(47, 169, 143, 0.18);
+  border-color: #3CE39B;
+}
+
+[data-skin='aurora'] .google-oauth-btn {
+  background: #182C42;
+  border-color: rgba(130, 185, 210, 0.35);
+  color: #EEF7FB;
+}
+
+[data-skin='aurora'] .tag-chip:not(.tag-chip-selected),
+[data-skin='aurora'] .btn-logout-sm,
+[data-skin='aurora'] .btn-secondary-full {
+  background: rgba(22, 39, 59, 0.85);
+  border-color: rgba(130, 185, 210, 0.3);
+  color: #DCEEF7;
+}
+
+[data-skin='aurora'] .floating-nav {
+  background: rgba(10, 20, 32, 0.92);
+  border: 1px solid rgba(108, 224, 200, 0.25);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+
+[data-skin='aurora'] .nav-item {
+  color: #7D9BAD;
+}
+
+[data-skin='aurora'] .nav-item-active {
+  background: rgba(58, 227, 155, 0.16);
+  color: #5CF2B8;
+  box-shadow: inset 0 2px 0 #46F0A5;
+}

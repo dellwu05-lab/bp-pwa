@@ -44,7 +44,9 @@ export async function captureElementAsPng(
   const footerEl = document.createElement('div');
   footerEl.className = 'capture-temp-banner';
   footerEl.innerHTML = `
-    <div style="text-align:center;font-size:11px;color:${options.skin === 'ocean' ? '#EBF9FC' : '#7B8794'};padding:12px 0 4px;">
+    <div style="text-align:center;font-size:11px;color:${
+      options.skin === 'ocean' || options.skin === 'aurora' ? '#D6F3FA' : '#7B8794'
+    };padding:12px 0 4px;">
       由「血壓隨手記」PWA 生成 · 僅供日常健康追蹤與就醫參考
     </div>
   `;

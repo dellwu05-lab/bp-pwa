@@ -43,6 +43,27 @@ const CHART_PALETTE: Record<
     axis: '#CBBCA9',
     text: '#544337',
   },
+  alpine: {
+    sys: '#D89050',
+    dia: '#5A7F6E',
+    grid: '#DFE7E6',
+    axis: '#B4C3C1',
+    text: '#354844',
+  },
+  desert: {
+    sys: '#E1914D',
+    dia: '#6F967B',
+    grid: '#E9DCC6',
+    axis: '#CBB492',
+    text: '#5A4231',
+  },
+  aurora: {
+    sys: '#FF8A50',
+    dia: '#3DE39C',
+    grid: 'rgba(155, 195, 215, 0.16)',
+    axis: 'rgba(155, 195, 215, 0.34)',
+    text: '#DCEFF7',
+  },
 };
 
 export function BpDualLineChart({
@@ -94,9 +115,17 @@ export function BpDualLineChart({
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.dia).toFixed(1)}`)
     .join(' ');
 
+  const sysAreaPath =
+    points.length > 1
+      ? `${sysPath} L ${getX(points.length - 1).toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+      : '';
+
   const bandTop = getY(Math.min(yMax, sysNormalMax));
   const bandMid = getY(Math.min(yMax, Math.max(yMin, 90)));
   const bandBottom = getY(Math.max(yMin, diaLowMax));
+
+  const useAreaFill = skin === 'alpine' || skin === 'desert' || skin === 'aurora';
+  const useSolidDots = skin === 'alpine' || skin === 'desert' || skin === 'aurora';
 
   return (
     <div className="chart-wrap">
@@ -129,6 +158,24 @@ export function BpDualLineChart({
               strokeOpacity="0.55"
             />
           </pattern>
+
+          <linearGradient id="alpineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#D89050" stopOpacity="0.24" />
+            <stop offset="60%" stopColor="#8CA59A" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#5A7F6E" stopOpacity="0.04" />
+          </linearGradient>
+
+          <linearGradient id="desertAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E1914D" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#E9C290" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#6F967B" stopOpacity="0.06" />
+          </linearGradient>
+
+          <linearGradient id="auroraAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FF8A50" stopOpacity="0.34" />
+            <stop offset="55%" stopColor="#28C794" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#0D1A2B" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         {/* 背景安全區間帶（依 Skin 變化風格） */}
@@ -172,7 +219,6 @@ export function BpDualLineChart({
               fill="#E9F6F0"
               rx="4"
             />
-            {/* 可愛風小星星與小愛心點綴 */}
             <text x={width - 28} y={padTop + 6} fontSize="11" fill="#F2C85B">★</text>
             <text x={width - 17} y={padTop + 18} fontSize="9" fill="#9BC3E6">✦</text>
             <text x={padLeft + 6} y={bandBottom - 6} fontSize="10" fill="#F28F9E">♥</text>
@@ -198,6 +244,19 @@ export function BpDualLineChart({
               rx="3"
             />
           </>
+        )}
+
+        {useAreaFill && sysAreaPath && (
+          <path
+            d={sysAreaPath}
+            fill={
+              skin === 'alpine'
+                ? 'url(#alpineAreaGrad)'
+                : skin === 'desert'
+                ? 'url(#desertAreaGrad)'
+                : 'url(#auroraAreaGrad)'
+            }
+          />
         )}
 
         {/* 水平虛線網格與 Y 軸刻度 */}
@@ -296,7 +355,6 @@ export function BpDualLineChart({
                 </text>
               )}
 
-              {/* 收縮壓節點：海洋風使用珊瑚海星，其他使用圓點 */}
               {skin === 'ocean' && !dense ? (
                 <g transform={`translate(${cx - 8}, ${cySys - 8})`}>
                   <polygon
@@ -307,6 +365,15 @@ export function BpDualLineChart({
                     strokeLinejoin="round"
                   />
                 </g>
+              ) : useSolidDots ? (
+                <circle
+                  cx={cx}
+                  cy={cySys}
+                  r={dense ? '3.4' : '5.2'}
+                  fill={palette.sys}
+                  stroke={skin === 'aurora' ? 'rgba(255, 194, 155, 0.7)' : '#FFFFFF'}
+                  strokeWidth={skin === 'aurora' ? '2' : '1.4'}
+                />
               ) : (
                 <circle
                   cx={cx}
@@ -331,7 +398,6 @@ export function BpDualLineChart({
                 </text>
               )}
 
-              {/* 舒張壓節點：海洋風使用貝殼，其他使用圓點 */}
               {skin === 'ocean' && !dense ? (
                 <g transform={`translate(${cx - 7}, ${cyDia - 7})`}>
                   <circle cx="7" cy="7" r="6.6" fill="#3CC07A" />
@@ -345,6 +411,15 @@ export function BpDualLineChart({
                   <line x1="7" y1="11.2" x2="7" y2="3.6" stroke="#D9A87E" strokeWidth="0.7" />
                   <line x1="7" y1="11.2" x2="9" y2="4.2" stroke="#D9A87E" strokeWidth="0.7" />
                 </g>
+              ) : useSolidDots ? (
+                <circle
+                  cx={cx}
+                  cy={cyDia}
+                  r={dense ? '3.4' : '5.2'}
+                  fill={palette.dia}
+                  stroke={skin === 'aurora' ? 'rgba(155, 255, 214, 0.7)' : '#FFFFFF'}
+                  strokeWidth={skin === 'aurora' ? '2' : '1.4'}
+                />
               ) : (
                 <circle
                   cx={cx}

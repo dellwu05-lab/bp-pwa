@@ -100,6 +100,7 @@ export function MetricBarChart({
             width={plotW}
             height={Math.max(0, getY(bandRange[0]) - getY(bandRange[1]))}
             fill={`url(#${patternId})`}
+            className="bar-safe-band"
           />
         )}
 
@@ -114,7 +115,7 @@ export function MetricBarChart({
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#E5E9ED"
+                stroke="var(--chart-grid, #E5E9ED)"
                 strokeDasharray="2 3"
                 strokeWidth="1"
               />
@@ -123,7 +124,7 @@ export function MetricBarChart({
                 y={y + 3.5}
                 textAnchor="end"
                 fontSize="10.5"
-                fill="#4B5563"
+                fill="var(--chart-text, #4B5563)"
               >
                 {tick}
               </text>
@@ -137,7 +138,7 @@ export function MetricBarChart({
           y1={padTop - 8}
           x2={padLeft}
           y2={padTop + plotH}
-          stroke="#C2C9D0"
+          stroke="var(--chart-axis, #C2C9D0)"
           strokeWidth="1"
         />
         <line
@@ -145,7 +146,7 @@ export function MetricBarChart({
           y1={padTop + plotH}
           x2={width - padRight}
           y2={padTop + plotH}
-          stroke="#C2C9D0"
+          stroke="var(--chart-axis, #C2C9D0)"
           strokeWidth="1"
         />
 
@@ -180,7 +181,7 @@ export function MetricBarChart({
                   textAnchor="middle"
                   fontSize="9.5"
                   fontWeight="500"
-                  fill="#374151"
+                  fill="var(--chart-text, #374151)"
                 >
                   {item.value.toFixed(1)}
                 </text>
@@ -191,7 +192,7 @@ export function MetricBarChart({
                   y={height - 6}
                   textAnchor="middle"
                   fontSize={dense ? '9.5' : '10.5'}
-                  fill="#374151"
+                  fill="var(--chart-text, #374151)"
                 >
                   {item.label}
                 </text>

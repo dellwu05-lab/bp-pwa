@@ -40,9 +40,13 @@ import { CapturedImage, captureElementAsPng } from '@/lib/screenshotExport';
 import { BpDualLineChart } from './charts/BpDualLineChart';
 import { MetricBarChart } from './charts/MetricBarChart';
 import {
+  AlpineCardArt,
+  AuroraPeriodArt,
   CuteBearButtonPeek,
   CuteBunnyTopper,
   CutePeriodSticker,
+  DesertCardArt,
+  DesertPeriodArt,
   OceanCardDroplets,
   OceanPeriodArt,
 } from './SkinDecorations';
@@ -228,6 +232,8 @@ export function HomeTab({
         <section className="surface-card bp-hero-card">
           {skin === 'cute' && <CuteBunnyTopper />}
           {skin === 'ocean' && <OceanCardDroplets />}
+          {skin === 'alpine' && <AlpineCardArt />}
+          {skin === 'desert' && <DesertCardArt />}
 
           {isSample && (
             <div className="sample-banner">
@@ -272,9 +278,9 @@ export function HomeTab({
           )}
 
           <div className="hero-reading">
-            <span className="hero-num">{avgSys || '—'}</span>
+            <span className="hero-num hero-sys-num">{avgSys || '—'}</span>
             <span className="hero-slash">/</span>
-            <span className="hero-num">{avgDia || '—'}</span>
+            <span className="hero-num hero-dia-num">{avgDia || '—'}</span>
             <span className="hero-unit">mmHg</span>
           </div>
 
@@ -332,6 +338,8 @@ export function HomeTab({
               <div className="compare-panel morning">
                 {skin === 'ocean' && <OceanPeriodArt mode="morning" />}
                 {skin === 'cute' && <CutePeriodSticker mode="morning" />}
+                {skin === 'desert' && <DesertPeriodArt mode="morning" />}
+                {skin === 'aurora' && <AuroraPeriodArt mode="morning" />}
                 <div className="compare-panel-head">
                   <span className="compare-icon-badge morning">
                     <Sun size={15} />
@@ -355,14 +363,23 @@ export function HomeTab({
                   <span
                     className="compare-level-tag"
                     style={{
-                      backgroundColor: BP_LEVEL_META[mbComparison.morning.level].softBg,
-                      color: BP_LEVEL_META[mbComparison.morning.level].textColor,
+                      backgroundColor:
+                        skin === 'aurora'
+                          ? 'rgba(255, 255, 255, 0.14)'
+                          : BP_LEVEL_META[mbComparison.morning.level].softBg,
+                      color:
+                        skin === 'aurora'
+                          ? '#FDE9C4'
+                          : BP_LEVEL_META[mbComparison.morning.level].textColor,
                     }}
                   >
                     <span
                       className="bucket-dot"
                       style={{
-                        backgroundColor: BP_LEVEL_META[mbComparison.morning.level].dotColor,
+                        backgroundColor:
+                          skin === 'aurora'
+                            ? '#FF9E5E'
+                            : BP_LEVEL_META[mbComparison.morning.level].dotColor,
                       }}
                     />
                     {BP_LEVEL_META[mbComparison.morning.level].label} · 心率{' '}
@@ -375,6 +392,8 @@ export function HomeTab({
               <div className="compare-panel bedtime">
                 {skin === 'ocean' && <OceanPeriodArt mode="bedtime" />}
                 {skin === 'cute' && <CutePeriodSticker mode="bedtime" />}
+                {skin === 'desert' && <DesertPeriodArt mode="bedtime" />}
+                {skin === 'aurora' && <AuroraPeriodArt mode="bedtime" />}
                 <div className="compare-panel-head">
                   <span className="compare-icon-badge bedtime">
                     <Moon size={15} />
@@ -399,12 +418,12 @@ export function HomeTab({
                     className="compare-level-tag"
                     style={{
                       backgroundColor:
-                        skin === 'ocean'
+                        skin === 'ocean' || skin === 'desert' || skin === 'aurora'
                           ? 'rgba(255, 255, 255, 0.16)'
                           : BP_LEVEL_META[mbComparison.bedtime.level].softBg,
                       color:
-                        skin === 'ocean'
-                          ? '#EBF8FF'
+                        skin === 'ocean' || skin === 'desert' || skin === 'aurora'
+                          ? '#F0F8FF'
                           : BP_LEVEL_META[mbComparison.bedtime.level].textColor,
                     }}
                   >
@@ -414,6 +433,10 @@ export function HomeTab({
                         backgroundColor:
                           skin === 'ocean'
                             ? '#8FE3FF'
+                            : skin === 'desert'
+                            ? '#F5B58B'
+                            : skin === 'aurora'
+                            ? '#FF7E8A'
                             : BP_LEVEL_META[mbComparison.bedtime.level].dotColor,
                       }}
                     />

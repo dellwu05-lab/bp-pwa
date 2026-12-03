@@ -11,6 +11,7 @@ export interface SkinMeta {
   exportBg: string;
   exportHeaderBg: string;
   exportHeaderText: string;
+  isDark?: boolean;
 }
 
 export const SKINS: SkinMeta[] = [
@@ -61,6 +62,43 @@ export const SKINS: SkinMeta[] = [
     exportBg: '#F6EFE3',
     exportHeaderBg: '#B55B3E',
     exportHeaderText: '#FFFFFF',
+  },
+  {
+    id: 'alpine',
+    name: '高山與苔原',
+    tagline: '冷冽灰藍、松葉暗綠與積雪白，點綴松林山稜與高山花卉',
+    emoji: '🏔️',
+    previewBg: 'linear-gradient(135deg, #DCE5E6 0%, #B8C8C5 55%, #2D4F40 100%)',
+    previewAccent: '#2D4F40',
+    previewSecondary: '#D89050',
+    exportBg: '#E6ECEB',
+    exportHeaderBg: '#2D4F40',
+    exportHeaderText: '#FFFFFF',
+  },
+  {
+    id: 'desert',
+    name: '沙漠與綠洲',
+    tagline: '溫暖沙丘土黃、晚霞赤陶紅與仙人掌蘆薈，手作沙紋質感',
+    emoji: '🌵',
+    previewBg: 'linear-gradient(135deg, #F5E6CB 0%, #E7C393 55%, #B8603F 100%)',
+    previewAccent: '#B8603F',
+    previewSecondary: '#6F967B',
+    exportBg: '#F1E1C6',
+    exportHeaderBg: '#B8603F',
+    exportHeaderText: '#FFFFFF',
+  },
+  {
+    id: 'aurora',
+    name: '極光與星空',
+    tagline: '深邃夜幕暗色模式，迷幻極光翠綠與紫光搭配針葉林剪影',
+    emoji: '🌌',
+    previewBg: 'linear-gradient(135deg, #0D1829 0%, #1F5B5E 48%, #54337A 100%)',
+    previewAccent: '#3CE39B',
+    previewSecondary: '#FF8A50',
+    exportBg: '#0C1625',
+    exportHeaderBg: '#173A47',
+    exportHeaderText: '#E9FBF5',
+    isDark: true,
   },
 ];
 

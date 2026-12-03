@@ -36,7 +36,14 @@ export interface BpThresholds {
   pulseHighMax: number;    // <= 90 => high, > 90 => very_high
 }
 
-export type SkinId = 'classic' | 'ocean' | 'cute' | 'warm';
+export type SkinId =
+  | 'classic'
+  | 'ocean'
+  | 'cute'
+  | 'warm'
+  | 'alpine'
+  | 'desert'
+  | 'aurora';
 
 export interface AppSettings {
   thresholds: BpThresholds;
