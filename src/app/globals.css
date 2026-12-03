@@ -4113,26 +4113,35 @@ html[data-skin='cyberpunk'] body {
 
 /* =========================================
    SKIN 9: 日系奇幻冒險 ACG (data-skin="jrpg")
+   完整還原手繪羊皮紙、巴洛克金框、皇家深藍公會緞帶、星芒與水晶球 FAB
    ========================================= */
 [data-skin='jrpg'] {
-  --bg-page: #F2E6CC;
-  --bg-card: #FBF4E4;
-  --primary: #2D527C;
-  --primary-dark: #203C5C;
-  --primary-soft: #EDE0C4;
-  --primary-soft-text: #6E502C;
-  --text-main: #47331E;
-  --text-secondary: #81674B;
-  --text-muted: #A99071;
-  --radius-card: 16px;
-  --shadow-card: 0 5px 18px rgba(114, 83, 41, 0.14);
+  --bg-page: #EFE3C8;
+  --bg-card: #FAF2DE;
+  --primary: #274870;
+  --primary-dark: #1C3554;
+  --primary-soft: #E9D9B5;
+  --primary-soft-text: #593E1E;
+  --text-main: #4A341C;
+  --text-secondary: #7C6040;
+  --text-muted: #A18562;
+  --radius-card: 6px;
+  --shadow-card: 0 5px 18px rgba(102, 72, 32, 0.16);
+}
+
+[data-skin='jrpg'].app-viewport,
+html[data-skin='jrpg'] body {
+  background-color: #E2D2B1;
 }
 
 [data-skin='jrpg'] .app-shell {
-  background: radial-gradient(circle at 85% 12%, rgba(255, 244, 206, 0.7) 0%, transparent 38%),
-    linear-gradient(180deg, #F6ECD6 0%, #EADAC0 100%);
+  background: radial-gradient(circle at 14% 12%, rgba(255, 250, 232, 0.85) 0%, transparent 40%),
+    radial-gradient(circle at 86% 8%, rgba(255, 245, 212, 0.72) 0%, transparent 36%),
+    radial-gradient(circle at 50% 60%, rgba(212, 184, 134, 0.22) 0%, transparent 65%),
+    linear-gradient(180deg, #F5EBD3 0%, #EFE2C4 52%, #E8D7B3 100%);
 }
 
+/* 手繪羊皮紙卡片＋雙層古典金框 */
 [data-skin='jrpg'] .surface-card,
 [data-skin='jrpg'] .month-nav-card,
 [data-skin='jrpg'] .faq-card,
@@ -4140,85 +4149,283 @@ html[data-skin='cyberpunk'] body {
 [data-skin='jrpg'] .bp-breathe-card,
 [data-skin='jrpg'] .breathe-list-card,
 [data-skin='jrpg'] .log-record-card {
-  background: #FBF4E4;
-  border: 2px solid #C8A25B;
-  box-shadow: inset 0 0 0 3px rgba(200, 162, 91, 0.22), 0 4px 16px rgba(110, 79, 38, 0.12);
+  position: relative;
+  background: radial-gradient(ellipse at center, #FDF8EA 35%, #F4E7C9 100%);
+  border: 2px solid #A8823E;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #FAF2DF, inset 0 0 0 4.5px #D6B268,
+    0 5px 16px rgba(96, 68, 30, 0.15);
 }
 
+[data-skin='jrpg'] .jrpg-ornate-card > *:not(.card-corner-art) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 羊皮紙展開捲軸風格提示列 */
 [data-skin='jrpg'] .sample-banner {
-  background: linear-gradient(90deg, #EFE2C5, #F7EDD7, #EFE2C5);
-  border: 1.5px solid #C8A25B;
-  color: #594126;
+  position: relative;
+  background: linear-gradient(180deg, #EFE1C2 0%, #F8EFDA 45%, #E7D5AE 100%);
+  border: 1.5px solid #9E7C44;
+  border-radius: 4px;
+  color: #4A331B;
+  padding: 9px 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.8), 0 2px 6px rgba(94, 67, 29, 0.14);
 }
 
+[data-skin='jrpg'] .sample-banner::before,
+[data-skin='jrpg'] .sample-banner::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 7px;
+  background: linear-gradient(90deg, #C7AE7D 0%, #EFE2C4 50%, #9E7E49 100%);
+  border: 1.5px solid #8E6E3B;
+  border-radius: 4px;
+}
+
+[data-skin='jrpg'] .sample-banner::before {
+  left: -3px;
+}
+
+[data-skin='jrpg'] .sample-banner::after {
+  right: -3px;
+}
+
+/* 頂部冒險者公會緞帶時間切換列 */
 [data-skin='jrpg'] .range-segment {
-  background: #F4E9D2;
-  border: 2px solid #C8A25B;
+  background: linear-gradient(180deg, #EFE3C8 0%, #DFCFAF 100%);
+  border: 1.5px solid #9F7D43;
+  border-radius: 8px;
+  padding: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.8), 0 3px 8px rgba(98, 70, 32, 0.18);
+}
+
+[data-skin='jrpg'] .range-seg-btn {
+  color: #5C4326;
+  border-radius: 6px;
 }
 
 [data-skin='jrpg'] .range-seg-btn.active {
-  background: linear-gradient(135deg, #2D527C 0%, #3E6C9C 100%);
-  color: #FBF2DA;
-  box-shadow: inset 0 0 0 1px #E0BD74;
+  background: linear-gradient(180deg, #3A6491 0%, #244369 100%);
+  color: #FFF6DC;
+  border: 1.5px solid #DFBA6B;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.45), 0 2px 6px rgba(24, 44, 72, 0.35);
 }
 
 [data-skin='jrpg'] .share-pill-btn,
 [data-skin='jrpg'] .skin-quick-btn,
 [data-skin='jrpg'] .account-mini-btn:not(.signed-in) {
-  background: #F8EED8;
-  border: 1.5px solid #C8A25B;
-  color: #543D23;
+  background: linear-gradient(180deg, #FAF1DB 0%, #E9D9B6 100%);
+  border: 1.5px solid #A88444;
+  border-radius: 8px;
+  color: #4D361C;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 242, 0.9), 0 2px 6px rgba(96, 68, 30, 0.14);
 }
 
+/* 皇家深藍金邊公會標題緞帶（血壓 / 晨間 vs 睡前對比） */
+[data-skin='jrpg'] .bp-hero-card .card-title-group,
+[data-skin='jrpg'] #card-morning-bedtime .card-title-group {
+  background: linear-gradient(90deg, #213D61 0%, #325985 78%, #25446B 100%);
+  border: 1.5px solid #D5AE5E;
+  border-left-width: 3px;
+  border-radius: 3px 16px 16px 3px;
+  padding: 5px 14px 5px 14px;
+  margin-left: -20px;
+  box-shadow: 0 3px 8px rgba(28, 46, 72, 0.28), inset 0 1px 0 rgba(255, 242, 200, 0.35);
+}
+
+[data-skin='jrpg'] .bp-hero-card .card-title,
+[data-skin='jrpg'] #card-morning-bedtime .card-title {
+  color: #FFF6DD;
+  font-size: 16px;
+  text-shadow: 0 1px 2px rgba(14, 26, 44, 0.6);
+}
+
+[data-skin='jrpg'] .bp-hero-card .info-icon-btn,
+[data-skin='jrpg'] #card-morning-bedtime .info-icon-btn {
+  color: #E7CE93;
+}
+
+[data-skin='jrpg'] .range-tag-inline {
+  background: linear-gradient(180deg, #EFE0BA 0%, #DEC690 100%);
+  color: #4B3318;
+  border: 1px solid #B58C42;
+}
+
+[data-skin='jrpg'] .detail-pill-btn {
+  background: transparent;
+  color: #5E4324;
+  font-weight: 700;
+  padding: 4px 4px;
+}
+
+[data-skin='jrpg'] .subtle-range-pill {
+  background: linear-gradient(180deg, #F0E3C6 0%, #E0CEAA 100%);
+  border: 1.5px solid #A88444;
+  border-radius: 4px;
+  color: #543C20;
+}
+
+/* 居中血壓數值與小精靈金色羽翼 */
 [data-skin='jrpg'] .hero-reading {
   justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+
+[data-skin='jrpg'] .hero-num {
+  font-size: 31px;
+  font-weight: 800;
 }
 
 [data-skin='jrpg'] .hero-sys-num {
-  color: #C98529;
+  color: #CE8626;
 }
 
 [data-skin='jrpg'] .hero-dia-num {
-  color: #499457;
+  color: #4B9455;
+}
+
+[data-skin='jrpg'] .hero-unit {
+  color: #9A7952;
+  font-weight: 700;
+}
+
+/* 皇家深藍金邊菱形公會主按鈕（+ 添加血壓） */
+[data-skin='jrpg'] .cta-peek-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
 }
 
 [data-skin='jrpg'] .card-primary-cta {
-  background: linear-gradient(135deg, #254870 0%, #3E72A6 50%, #254870 100%);
-  border: 2px solid #D9B468;
-  border-radius: 999px;
+  width: 82%;
+  position: relative;
+  background: radial-gradient(circle at 20% 35%, rgba(125, 200, 255, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 82% 70%, rgba(255, 224, 130, 0.28) 0%, transparent 38%),
+    linear-gradient(180deg, #3B6FA6 0%, #244872 55%, #1B3758 100%);
+  border: 2px solid #D9B363;
+  border-radius: 8px;
   color: #FFF8E6;
-  box-shadow: 0 5px 14px rgba(37, 72, 112, 0.34);
+  padding: 12px 20px;
+  letter-spacing: 0.8px;
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 178, 0.35), 0 5px 14px rgba(26, 50, 82, 0.38);
 }
 
-[data-skin='jrpg'] .fab-add-btn {
-  background: linear-gradient(135deg, #3C77B0 0%, #244872 100%);
-  border: 2px solid #E3C17A;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(36, 72, 114, 0.42);
+[data-skin='jrpg'] .card-primary-cta::before,
+[data-skin='jrpg'] .card-primary-cta::after {
+  content: '◆';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #F4D27B;
+  font-size: 13px;
+  text-shadow: 0 0 6px rgba(255, 226, 138, 0.8);
 }
 
+[data-skin='jrpg'] .card-primary-cta::before {
+  left: 10px;
+}
+
+[data-skin='jrpg'] .card-primary-cta::after {
+  right: 10px;
+}
+
+[data-skin='jrpg'] .cta-plus-circle {
+  background: transparent;
+  color: #FFF6DC;
+  width: 18px;
+  height: 18px;
+}
+
+/* 晨間金輝羊皮紙 & 睡前銀藍星月羊皮紙面板 */
 [data-skin='jrpg'] .compare-panel.morning {
-  background: #FBF0D2;
-  border: 1.5px solid #DBBE82;
+  background: linear-gradient(180deg, #FBF2D6 0%, #F4E4B6 100%);
+  border: 1.5px solid #C8A157;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(255, 251, 236, 0.7);
 }
 
 [data-skin='jrpg'] .compare-panel.bedtime {
-  background: #DCEAF7;
-  border: 1.5px solid #9EBAD6;
+  background: linear-gradient(180deg, #EAF3FC 0%, #CDE0F1 100%);
+  border: 1.5px solid #7E9EC2;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+[data-skin='jrpg'] .compare-panel.bedtime .compare-period-name,
+[data-skin='jrpg'] .compare-panel.bedtime .compare-bp-value strong {
+  color: #1A3150;
+}
+
+[data-skin='jrpg'] .compare-insight {
+  background: transparent;
+  border-top: 1px dashed #CDB382;
+  border-radius: 0;
+  padding: 10px 2px 0;
+  color: #533C22;
+}
+
+/* 圓形皇家藍金框魔法水晶球 FAB（+ 添加數據） */
+[data-skin='jrpg'] .fab-add-btn {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border-radius: 50%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11px;
+  background: radial-gradient(circle at 32% 28%, #63A8E0 0%, #2D6299 55%, #1B3E66 100%);
+  border: 2.5px solid #E3BF6E;
+  color: #FFF8E6;
+  box-shadow: inset 0 0 0 2px rgba(255, 240, 195, 0.35), 0 6px 18px rgba(22, 46, 78, 0.48);
+}
+
+/* 滿版皇家深藍金邊底部導覽列 */
+[data-skin='jrpg'] .bottom-chrome {
+  padding: 0;
+}
+
+[data-skin='jrpg'] .bottom-chrome .fab-add-btn {
+  margin-right: 14px;
+  margin-bottom: 10px;
 }
 
 [data-skin='jrpg'] .floating-nav {
-  background: linear-gradient(180deg, #263E5E 0%, #1A2D46 100%);
-  border: 2px solid #C8A25B;
+  height: calc(66px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-radius: 0;
+  border: none;
+  border-top: 2.5px solid #CCA454;
+  background: linear-gradient(180deg, #274061 0%, #172A44 100%);
+  box-shadow: 0 -4px 18px rgba(18, 30, 50, 0.36);
+  position: relative;
+}
+
+[data-skin='jrpg'] .floating-nav::before {
+  content: '◆';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: #E7C374;
+  text-shadow: 0 0 6px rgba(10, 22, 40, 0.9);
+  pointer-events: none;
 }
 
 [data-skin='jrpg'] .nav-item {
-  color: #C7D4E4;
+  border-radius: 6px;
+  color: #C4D4E6;
 }
 
 [data-skin='jrpg'] .nav-item-active {
-  background: rgba(217, 180, 104, 0.22);
-  color: #F7D88B;
+  background: radial-gradient(circle at 50% 35%, rgba(235, 198, 114, 0.28) 0%, rgba(235, 198, 114, 0.06) 80%);
+  color: #FCE094;
 }
 
 /* =========================================

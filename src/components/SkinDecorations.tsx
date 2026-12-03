@@ -537,50 +537,119 @@ export function NeonEcgWave({ variant }: { variant: 'cyberpunk' | 'rhythm' }) {
 }
 
 /**
- * 日系奇幻冒險：古典金框四角雕花
+ * 日系奇幻冒險：精緻巴洛克古典金框四角捲草雕花
  */
 export function JrpgFiligreeCorners() {
+  const cornerPath = (
+    <>
+      <path
+        d="M3,44 L3,11 Q3,3 11,3 L44,3"
+        fill="none"
+        stroke="#A47E3C"
+        strokeWidth="2.4"
+      />
+      <path
+        d="M7,38 L7,13 Q7,7 13,7 L38,7"
+        fill="none"
+        stroke="#DFBD72"
+        strokeWidth="1.4"
+      />
+      {/* 捲草雕花葉片 */}
+      <path
+        d="M8,8 C16,8 22,12 24,18 C18,16 14,19 14,24 C10,20 8,15 8,8 Z"
+        fill="#E5C57A"
+        stroke="#9A7432"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12,30 C16,28 21,23 23,19 C20,27 15,32 10,36"
+        fill="none"
+        stroke="#B68E45"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M30,12 C28,16 23,21 19,23 C27,20 32,15 36,10"
+        fill="none"
+        stroke="#B68E45"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="11.5" cy="11.5" r="2.6" fill="#FFF3C6" stroke="#9A7432" strokeWidth="1" />
+      <circle cx="29" cy="9.5" r="1.6" fill="#DFBD72" />
+      <circle cx="9.5" cy="29" r="1.6" fill="#DFBD72" />
+    </>
+  );
+
   return (
     <div className="card-corner-art" aria-hidden="true">
-      <svg className="jrpg-corner tl" viewBox="0 0 42 42" width="38" height="38">
-        <path d="M4,38 L4,10 Q4,4 10,4 L38,4" fill="none" stroke="#C59C52" strokeWidth="2.4" />
-        <path d="M9,26 C9,14 14,9 26,9" fill="none" stroke="#D7B46E" strokeWidth="1.4" />
-        <circle cx="11" cy="11" r="2.8" fill="#D7B46E" />
+      <svg className="jrpg-corner tl" viewBox="0 0 48 48" width="44" height="44">
+        {cornerPath}
       </svg>
-      <svg className="jrpg-corner tr" viewBox="0 0 42 42" width="38" height="38">
-        <path d="M38,38 L38,10 Q38,4 32,4 L4,4" fill="none" stroke="#C59C52" strokeWidth="2.4" />
-        <path d="M33,26 C33,14 28,9 16,9" fill="none" stroke="#D7B46E" strokeWidth="1.4" />
-        <circle cx="31" cy="11" r="2.8" fill="#D7B46E" />
+      <svg
+        className="jrpg-corner tr"
+        viewBox="0 0 48 48"
+        width="44"
+        height="44"
+        style={{ transform: 'scaleX(-1)' }}
+      >
+        {cornerPath}
       </svg>
-      <svg className="jrpg-corner bl" viewBox="0 0 42 42" width="38" height="38">
-        <path d="M4,4 L4,32 Q4,38 10,38 L38,38" fill="none" stroke="#C59C52" strokeWidth="2.4" />
-        <circle cx="11" cy="31" r="2.8" fill="#D7B46E" />
+      <svg
+        className="jrpg-corner bl"
+        viewBox="0 0 48 48"
+        width="44"
+        height="44"
+        style={{ transform: 'scaleY(-1)' }}
+      >
+        {cornerPath}
       </svg>
-      <svg className="jrpg-corner br" viewBox="0 0 42 42" width="38" height="38">
-        <path d="M38,4 L38,32 Q38,38 32,38 L4,38" fill="none" stroke="#C59C52" strokeWidth="2.4" />
-        <circle cx="31" cy="31" r="2.8" fill="#D7B46E" />
+      <svg
+        className="jrpg-corner br"
+        viewBox="0 0 48 48"
+        width="44"
+        height="44"
+        style={{ transform: 'scale(-1, -1)' }}
+      >
+        {cornerPath}
       </svg>
     </div>
   );
 }
 
 /**
- * 日系奇幻冒險：金色小精靈羽翼點綴
+ * 日系奇幻冒險：血壓數值兩側的金色小精靈羽翼與愛心點綴
  */
 export function JrpgFairyWing({ flip = false }: { flip?: boolean }) {
   return (
     <svg
-      viewBox="0 0 34 22"
-      width="26"
-      height="17"
+      viewBox="0 0 46 24"
+      width="38"
+      height="20"
       style={{ transform: flip ? 'scaleX(-1)' : undefined, flexShrink: 0 }}
       aria-hidden="true"
     >
+      {/* 小金色愛心 */}
       <path
-        d="M30,17 C20,18 9,13 3,4 C11,6 18,9 24,11 C17,5 12,2 8,2 C18,3 26,8 30,14 Z"
-        fill="#E5C075"
-        stroke="#B3893C"
+        d="M5.5,14.5 C3.5,12.5 1.5,11 1.8,9.2 C2,7.9 3.4,7.4 4.5,8.3 C5.1,8.8 5.4,9.2 5.5,9.5 C5.6,9.2 5.9,8.8 6.5,8.3 C7.6,7.4 9,7.9 9.2,9.2 C9.5,11 7.5,12.5 5.5,14.5 Z"
+        fill="#E9C373"
+        stroke="#A47B34"
+        strokeWidth="0.9"
+      />
+      {/* 展開的雙層金色小羽翼 */}
+      <path
+        d="M42,18 C32,20 20,15 13,5 C21,7 28,10 34,12 C27,6 22,3 17,2.5 C27,3.5 36,9 42,15 Z"
+        fill="#F5DA95"
+        stroke="#A97F36"
         strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M40,18.5 C31,19.5 23,17 17,12 C24,13 31,14.5 38,16.5 Z"
+        fill="#E5BC66"
+        stroke="#A97F36"
+        strokeWidth="1"
         strokeLinejoin="round"
       />
     </svg>

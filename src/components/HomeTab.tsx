@@ -324,7 +324,8 @@ export function HomeTab({
 
         {/* 新增卡片 A：晨間 vs 睡前平均對比 */}
         {mbComparison && (
-          <section className="surface-card" id="card-morning-bedtime">
+          <section className="surface-card jrpg-ornate-card" id="card-morning-bedtime">
+            {skin === 'jrpg' && <JrpgFiligreeCorners />}
             <div className="card-top-row" style={{ marginBottom: 12 }}>
               <div className="card-title-group">
                 <h2 className="card-title">晨間 vs 睡前對比</h2>

@@ -304,20 +304,37 @@ export function BpDualLineChart({
           />
         )}
 
-        {/* 日系奇幻風：背景淡金星座連線 */}
+        {/* 日系奇幻風：背景垂直羊皮紙細格與淡金星座連線 */}
         {skin === 'jrpg' && (
-          <g stroke="#C9A86A" strokeWidth="0.9" strokeOpacity="0.45" fill="#D4AF62">
-            <polyline points="52,58 84,42 118,52 104,74" fill="none" />
-            <circle cx="52" cy="58" r="2" />
-            <circle cx="84" cy="42" r="2.2" />
-            <circle cx="118" cy="52" r="1.8" />
-            <circle cx="104" cy="74" r="1.8" />
-            <polyline points="244,44 274,56 302,38 292,70" fill="none" />
-            <circle cx="244" cy="44" r="2" />
-            <circle cx="274" cy="56" r="2.2" />
-            <circle cx="302" cy="38" r="2" />
-            <circle cx="292" cy="70" r="1.8" />
-          </g>
+          <>
+            <g stroke="#D9C59E" strokeWidth="0.8" strokeOpacity="0.65">
+              {points.map((p, idx) => (
+                <line
+                  key={`vgrid-${p.timestamp}-${idx}`}
+                  x1={getX(idx)}
+                  y1={padTop}
+                  x2={getX(idx)}
+                  y2={padTop + plotH}
+                />
+              ))}
+            </g>
+            <g stroke="#B8924C" strokeWidth="1" strokeOpacity="0.52" fill="#D4AF62">
+              <polyline points="42,58 76,38 112,48 96,76" fill="none" />
+              <line x1="76" y1="38" x2="128" y2="28" />
+              <circle cx="42" cy="58" r="2.2" />
+              <circle cx="76" cy="38" r="2.5" />
+              <circle cx="112" cy="48" r="2" />
+              <circle cx="96" cy="76" r="2" />
+              <circle cx="128" cy="28" r="1.8" />
+              <polyline points="236,34 274,48 306,28 292,72" fill="none" />
+              <circle cx="236" cy="34" r="2.2" />
+              <circle cx="274" cy="48" r="2.4" />
+              <circle cx="306" cy="28" r="2.2" />
+              <circle cx="292" cy="72" r="2" />
+              <text x="292" y="102" fontSize="13" fill="#C7A258" opacity="0.65">✦</text>
+              <text x="64" y="104" fontSize="11" fill="#C7A258" opacity="0.55">✦</text>
+            </g>
+          </>
         )}
 
         {/* 二次元音遊風：中間霓虹音波等化器柱狀 */}
@@ -352,7 +369,7 @@ export function BpDualLineChart({
                 x2={width - padRight}
                 y2={y}
                 stroke={palette.grid}
-                strokeDasharray={skin === 'pixel' ? '4 4' : '2 3'}
+                strokeDasharray={skin === 'pixel' ? '4 4' : skin === 'jrpg' ? undefined : '2 3'}
                 strokeWidth="1"
               />
               <text
@@ -451,11 +468,17 @@ export function BpDualLineChart({
                 showVal && (
                   <text
                     x={cx}
-                    y={cySys - (dense ? 8 : 12)}
+                    y={cySys - (dense ? 8 : 13)}
                     textAnchor="middle"
-                    fontSize={dense ? '8.5' : '9.5'}
-                    fontWeight="600"
-                    fill={skin === 'rhythm' ? '#FFB59E' : palette.text}
+                    fontSize={dense ? '8.5' : '9.8'}
+                    fontWeight="700"
+                    fill={
+                      skin === 'rhythm'
+                        ? '#FFB59E'
+                        : skin === 'jrpg'
+                        ? '#7C2E14'
+                        : palette.text
+                    }
                   >
                     {dense ? Math.round(p.sys) : p.sys.toFixed(1)}
                   </text>
@@ -473,14 +496,15 @@ export function BpDualLineChart({
                   />
                 </g>
               ) : skin === 'jrpg' && !dense ? (
-                <g transform={`translate(${cx - 8}, ${cySys - 8})`}>
+                <g transform={`translate(${cx - 9}, ${cySys - 9})`}>
                   <polygon
-                    points="8,0 10.3,5.2 16,6 11.6,9.8 12.8,15.5 8,12.4 3.2,15.5 4.4,9.8 0,6 5.7,5.2"
-                    fill="#F8D26A"
-                    stroke="#C76A2B"
-                    strokeWidth="1.3"
+                    points="9,0 11.2,5.6 17.2,5.2 12.6,9.4 16.5,14.2 10.6,12.6 9,18 7.4,12.6 1.5,14.2 5.4,9.4 0.8,5.2 6.8,5.6"
+                    fill="#FFE484"
+                    stroke="#C65F21"
+                    strokeWidth="1.2"
                     strokeLinejoin="round"
                   />
+                  <circle cx="9" cy="9" r="2.2" fill="#FFFDF0" />
                 </g>
               ) : skin === 'pixel' ? (
                 <rect
@@ -545,11 +569,17 @@ export function BpDualLineChart({
                 showVal && (
                   <text
                     x={cx}
-                    y={cyDia - (dense ? 8 : 12)}
+                    y={cyDia - (dense ? 8 : 13)}
                     textAnchor="middle"
-                    fontSize={dense ? '8.5' : '9.5'}
-                    fontWeight="600"
-                    fill={skin === 'rhythm' ? '#9AFFCE' : palette.text}
+                    fontSize={dense ? '8.5' : '9.8'}
+                    fontWeight="700"
+                    fill={
+                      skin === 'rhythm'
+                        ? '#9AFFCE'
+                        : skin === 'jrpg'
+                        ? '#235F33'
+                        : palette.text
+                    }
                   >
                     {dense ? Math.round(p.dia) : p.dia.toFixed(1)}
                   </text>
@@ -570,14 +600,15 @@ export function BpDualLineChart({
                   <line x1="7" y1="11.2" x2="9" y2="4.2" stroke="#D9A87E" strokeWidth="0.7" />
                 </g>
               ) : skin === 'jrpg' && !dense ? (
-                <g transform={`translate(${cx - 8}, ${cyDia - 8})`}>
+                <g transform={`translate(${cx - 9}, ${cyDia - 9})`}>
                   <polygon
-                    points="8,0 10.3,5.2 16,6 11.6,9.8 12.8,15.5 8,12.4 3.2,15.5 4.4,9.8 0,6 5.7,5.2"
-                    fill="#B7F0B2"
-                    stroke="#3C8D50"
-                    strokeWidth="1.3"
+                    points="9,0 11.2,5.6 17.2,5.2 12.6,9.4 16.5,14.2 10.6,12.6 9,18 7.4,12.6 1.5,14.2 5.4,9.4 0.8,5.2 6.8,5.6"
+                    fill="#CCF7BE"
+                    stroke="#388948"
+                    strokeWidth="1.2"
                     strokeLinejoin="round"
                   />
+                  <circle cx="9" cy="9" r="2.2" fill="#F6FFF4" />
                 </g>
               ) : skin === 'pixel' ? (
                 <rect
