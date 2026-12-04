@@ -26,7 +26,7 @@ import { BreatheTab } from '@/components/BreatheTab';
 import { SettingsTab } from '@/components/SettingsTab';
 import { AddRecordModal } from '@/components/AddRecordModal';
 import { TableImportModal } from '@/components/TableImportModal';
-import { ExportPreviewModal } from '@/components/ExportPreviewModal';
+import { ExportPreviewModal, ExportVariant } from '@/components/ExportPreviewModal';
 import { AuthModal } from '@/components/AuthModal';
 import { SkinPickerModal } from '@/components/SkinPickerModal';
 import { AppSkinBackground } from '@/components/SkinDecorations';
@@ -63,6 +63,8 @@ export default function BpAppPage() {
   const [tableImportTab, setTableImportTab] = useState<'excel' | 'photo'>('excel');
   const [editingRecord, setEditingRecord] = useState<BpRecord | null>(null);
   const [capturedImage, setCapturedImage] = useState<CapturedImage | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportInitialVariant, setExportInitialVariant] = useState<ExportVariant>('current');
 
   const activeSkin: SkinId = settings.skin || 'classic';
 
@@ -307,6 +309,18 @@ export default function BpAppPage() {
     setAddModalOpen(true);
   };
 
+  const handleCapturedScreenshot = (img: CapturedImage) => {
+    setCapturedImage(img);
+    setExportInitialVariant('current');
+    setExportModalOpen(true);
+  };
+
+  const openLandscapeExport = (variant: '1m' | '3m') => {
+    setCapturedImage(null);
+    setExportInitialVariant(variant);
+    setExportModalOpen(true);
+  };
+
   return (
     <div className="app-viewport" data-skin={activeSkin}>
       <main className="app-shell">
@@ -329,7 +343,7 @@ export default function BpAppPage() {
             onOpenSkinPicker={() => setSkinModalOpen(true)}
             onOpenAdd={openNewRecordModal}
             onGoToLog={() => setActiveTab('log')}
-            onCaptured={setCapturedImage}
+            onCaptured={handleCapturedScreenshot}
           />
         )}
 
@@ -349,7 +363,7 @@ export default function BpAppPage() {
             skin={activeSkin}
             onOpenAdd={openNewRecordModal}
             onEditRecord={openEditRecordModal}
-            onCaptured={setCapturedImage}
+            onCaptured={handleCapturedScreenshot}
           />
         )}
 
@@ -374,6 +388,7 @@ export default function BpAppPage() {
               setTableImportTab(tab);
               setTableImportOpen(true);
             }}
+            onOpenLandscapeExport={openLandscapeExport}
             onClearAllRecords={handleClearAllRecords}
           />
         )}
@@ -438,8 +453,17 @@ export default function BpAppPage() {
       />
 
       <ExportPreviewModal
+        isOpen={exportModalOpen}
         captured={capturedImage}
-        onClose={() => setCapturedImage(null)}
+        initialVariant={exportInitialVariant}
+        records={homeRecords}
+        isSample={useSampleOnHome}
+        thresholds={settings.thresholds}
+        skin={activeSkin}
+        onClose={() => {
+          setExportModalOpen(false);
+          setCapturedImage(null);
+        }}
       />
     </div>
   );

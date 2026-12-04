@@ -47,6 +47,7 @@ interface SettingsTabProps {
   onUpdateSettings: (next: AppSettings) => void;
   onImportRecords: (records: BpRecord[], nextSettings?: AppSettings) => void;
   onOpenTableImport: (tab: 'excel' | 'photo') => void;
+  onOpenLandscapeExport: (variant: '1m' | '3m') => void;
   onClearAllRecords: () => void;
 }
 
@@ -62,6 +63,7 @@ export function SettingsTab({
   onUpdateSettings,
   onImportRecords,
   onOpenTableImport,
+  onOpenLandscapeExport,
   onClearAllRecords,
 }: SettingsTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -375,6 +377,28 @@ export function SettingsTab({
           </div>
 
           <div className="settings-action-list">
+            <button
+              id="btn-landscape-trend-export"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => onOpenLandscapeExport('1m')}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <Smartphone size={17} className="icon-landscape-rot" />
+                </span>
+                <div>
+                  <div className="settings-row-title">
+                    1 個月／3 個月血壓趨勢圖（手機橫放版型）
+                  </div>
+                  <div className="settings-row-sub">
+                    16:9 高清橫式趨勢報表（1920×1080），支援一鍵分享或下載 PNG
+                  </div>
+                </div>
+              </div>
+              <Download size={17} color="#6B7280" />
+            </button>
+
             <button
               id="btn-doctor-pdf"
               type="button"

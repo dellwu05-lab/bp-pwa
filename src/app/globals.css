@@ -5129,3 +5129,83 @@ html[data-skin='rhythm'] body {
   border-bottom-color: rgba(145, 175, 220, 0.22);
 }
 
+/* =========================================
+   匯出預覽：1 個月 / 3 個月手機橫放版型切換器
+   ========================================= */
+.export-variant-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 13px;
+  background: #F1F3F6;
+}
+
+.export-variant-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.export-variant-btn.active {
+  background: #FFFFFF;
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.icon-landscape-rot {
+  transform: rotate(90deg);
+  flex-shrink: 0;
+}
+
+.export-preview-scroll.landscape-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  min-height: 210px;
+}
+
+.export-preview-image.landscape {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+}
+
+.export-loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .export-variant-tabs {
+  background: rgba(12, 20, 38, 0.85);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .export-variant-btn.active {
+  background: rgba(35, 52, 86, 0.95);
+  color: var(--primary);
+}
+
