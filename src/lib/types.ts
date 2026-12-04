@@ -1,6 +1,9 @@
 export type TabId = 'home' | 'log' | 'calendar' | 'breathe' | 'settings';
 
 export type BpTag =
+  | 'early_morning'
+  | 'noon'
+  | 'evening'
   | 'morning'
   | 'bedtime'
   | 'before_med'

@@ -198,6 +198,30 @@ export default function BpAppPage() {
     }
   };
 
+  const handleSaveBatch = (payloads: Array<Omit<BpRecord, 'id'>>) => {
+    const nowMs = Date.now();
+    const newRecords: BpRecord[] = payloads.map((payload, idx) => ({
+      ...payload,
+      id: `bp-${nowMs + idx}-${Math.random().toString(36).slice(2, 7)}`,
+    }));
+
+    setRecords((prev) => {
+      const next = [...newRecords, ...prev].sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
+      saveRecords(next);
+      return next;
+    });
+
+    if (user && newRecords.length > 0) {
+      fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records: newRecords }),
+      }).catch(() => {});
+    }
+  };
+
   const handleDeleteRecord = (id: string) => {
     setRecords((prev) => {
       const next = prev.filter((r) => r.id !== id);
@@ -366,6 +390,7 @@ export default function BpAppPage() {
             setEditingRecord(null);
           }}
           onSave={handleSaveRecord}
+          onSaveBatch={handleSaveBatch}
           onDelete={handleDeleteRecord}
         />
       )}

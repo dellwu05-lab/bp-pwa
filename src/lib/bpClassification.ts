@@ -27,6 +27,9 @@ export const WHO_THRESHOLDS: BpThresholds = {
 };
 
 export const TAG_META: Record<BpTag, { label: string; color: string; bg: string }> = {
+  early_morning: { label: '早上', color: '#C27813', bg: '#FFF5DC' },
+  noon: { label: '中午', color: '#C9621C', bg: '#FFEFE2' },
+  evening: { label: '晚上', color: '#5154A3', bg: '#ECEEFF' },
   morning: { label: '晨間', color: '#B5741A', bg: '#FDF4E3' },
   bedtime: { label: '睡前', color: '#4B5E9A', bg: '#EDF0FA' },
   before_med: { label: '服藥前', color: '#3B7A6E', bg: '#E8F1EF' },
@@ -250,16 +253,41 @@ export function buildHomeSeries(
   });
 }
 
+export function inferTimeTagsFromDate(date: Date): BpTag[] {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  const totalMin = h * 60 + m;
+
+  // 05:00 - 10:59：早上 + 晨間（自動對應 722 晨間量測）
+  if (totalMin >= 5 * 60 && totalMin < 11 * 60) {
+    return ['early_morning', 'morning'];
+  }
+  // 11:00 - 16:59：中午
+  if (totalMin >= 11 * 60 && totalMin < 17 * 60) {
+    return ['noon'];
+  }
+  // 17:00 - 21:29：晚上
+  if (totalMin >= 17 * 60 && totalMin < 21 * 60 + 30) {
+    return ['evening'];
+  }
+  // 21:30 - 04:59：晚上 + 睡前（自動對應 722 睡前量測）
+  return ['evening', 'bedtime'];
+}
+
 export function isMorningRecord(r: BpRecord): boolean {
-  if (r.tags.includes('morning')) return true;
-  if (r.tags.includes('bedtime')) return false;
+  if (r.tags.includes('morning') || r.tags.includes('early_morning')) return true;
+  if (r.tags.includes('bedtime') || r.tags.includes('evening') || r.tags.includes('noon')) {
+    return false;
+  }
   const h = new Date(r.timestamp).getHours();
   return h >= 4 && h < 12;
 }
 
 export function isBedtimeRecord(r: BpRecord): boolean {
-  if (r.tags.includes('bedtime')) return true;
-  if (r.tags.includes('morning')) return false;
+  if (r.tags.includes('bedtime') || r.tags.includes('evening')) return true;
+  if (r.tags.includes('morning') || r.tags.includes('early_morning') || r.tags.includes('noon')) {
+    return false;
+  }
   const h = new Date(r.timestamp).getHours();
   return h >= 19 || h < 4;
 }

@@ -1580,7 +1580,8 @@ input {
 .choose-title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 6px 7px;
   font-size: 15.5px;
   font-weight: 700;
   color: var(--text-main);
@@ -4548,4 +4549,229 @@ html[data-skin='rhythm'] body {
   background: rgba(34, 243, 210, 0.16);
   color: #36F5DC;
   box-shadow: inset 0 2px 0 #36F5DC;
+}
+
+/* =========================================
+   批量匯入照片與 EXIF 時間標註樣式
+   ========================================= */
+.ai-time-badge {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.batch-import-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.batch-progress-bar {
+  background: var(--primary-soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.batch-progress-head {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--primary-soft-text);
+}
+
+.batch-progress-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.batch-item-card {
+  background: #F8FAFB;
+  border: 1.5px solid #E5E9EE;
+  border-radius: 16px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.batch-item-card.unselected {
+  opacity: 0.56;
+}
+
+.batch-item-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.batch-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.batch-check-label input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+}
+
+.batch-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.batch-thumb.placeholder {
+  background: #E8ECEF;
+  color: #8A94A0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.batch-item-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-file-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-file-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-status-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.batch-status-pill.scanning {
+  background: #E8F1EF;
+  color: #3B7A6E;
+}
+
+.batch-status-pill.ok {
+  background: #E9F6EE;
+  color: #256B45;
+}
+
+.batch-status-pill.warn {
+  background: #FDF2E4;
+  color: #B45D18;
+}
+
+.batch-time-source {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.batch-level-inline {
+  font-weight: 700;
+}
+
+.batch-remove-btn {
+  border: none;
+  background: transparent;
+  color: #9CA3AF;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.batch-item-error {
+  font-size: 11.5px;
+  color: #B8383B;
+  background: #FFF2F2;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.batch-inputs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.batch-num-field {
+  background: #FFFFFF;
+  border: 1px solid #E2E7EC;
+  border-radius: 10px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.batch-num-field span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.batch-num-field input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.batch-dt-input {
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+
+.batch-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag-chip.compact {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .batch-item-card {
+  background: rgba(20, 30, 52, 0.85);
+  border-color: rgba(145, 175, 220, 0.28);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .batch-num-field {
+  background: rgba(10, 16, 30, 0.9);
+  border-color: rgba(145, 175, 220, 0.3);
 }

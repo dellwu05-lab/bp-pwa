@@ -15,6 +15,8 @@ import {
   Repeat,
   Clock,
   ArrowRight,
+  Images,
+  Loader2,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -22,8 +24,10 @@ import {
   classifyBpOverall,
   computeMeanArterialPressure,
   computePulsePressure,
+  inferTimeTagsFromDate,
   isHypertensiveCrisis,
 } from '@/lib/bpClassification';
+import { extractPhotoTimestamp } from '@/lib/exifTime';
 import { compressImageToBase64 } from '@/lib/imageCompress';
 import { BpRecord, BpTag, BpThresholds, RecognizeBpResult } from '@/lib/types';
 
@@ -34,10 +38,14 @@ interface AddRecordModalProps {
   thresholds: BpThresholds;
   onClose: () => void;
   onSave: (record: Omit<BpRecord, 'id'>, existingId?: string) => void;
+  onSaveBatch?: (records: Array<Omit<BpRecord, 'id'>>) => void;
   onDelete?: (id: string) => void;
 }
 
 const ALL_TAGS: BpTag[] = [
+  'early_morning',
+  'noon',
+  'evening',
   'morning',
   'bedtime',
   'before_med',
@@ -46,8 +54,13 @@ const ALL_TAGS: BpTag[] = [
   'after_exercise',
 ];
 
-function toLocalDatetimeInput(iso?: string): string {
-  const dt = iso ? new Date(iso) : new Date();
+function toLocalDatetimeInput(dateOrIso?: Date | string): string {
+  const dt =
+    dateOrIso instanceof Date
+      ? dateOrIso
+      : dateOrIso
+      ? new Date(dateOrIso)
+      : new Date();
   const offset = dt.getTimezoneOffset() * 60000;
   return new Date(dt.getTime() - offset).toISOString().slice(0, 16);
 }
@@ -58,6 +71,22 @@ interface DualReadingSlot {
   pulse: string;
 }
 
+interface BatchItem {
+  localId: string;
+  fileName: string;
+  previewUrl: string | null;
+  status: 'pending' | 'scanning' | 'done' | 'error';
+  selected: boolean;
+  sys: string;
+  dia: string;
+  pulse: string;
+  datetime: string;
+  timeSource: 'exif' | 'file' | 'now';
+  tags: BpTag[];
+  note: string;
+  errorMsg?: string;
+}
+
 export function AddRecordModal({
   isOpen,
   initialMode = 'choose',
@@ -65,12 +94,13 @@ export function AddRecordModal({
   thresholds,
   onClose,
   onSave,
+  onSaveBatch,
   onDelete,
 }: AddRecordModalProps) {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [step, setStep] = useState<'choose' | 'scanning' | 'dual' | 'form'>(
+  const [step, setStep] = useState<'choose' | 'scanning' | 'dual' | 'batch' | 'form'>(
     editingRecord ? 'form' : initialMode === 'manual' ? 'form' : 'choose'
   );
   const [sys, setSys] = useState<string>(editingRecord ? String(editingRecord.sys) : '120');
@@ -79,11 +109,18 @@ export function AddRecordModal({
   const [datetime, setDatetime] = useState<string>(
     toLocalDatetimeInput(editingRecord?.timestamp)
   );
-  const [tags, setTags] = useState<BpTag[]>(editingRecord?.tags || []);
+  const [timeSourceLabel, setTimeSourceLabel] = useState<string | null>(null);
+  const [tags, setTags] = useState<BpTag[]>(
+    editingRecord ? editingRecord.tags : inferTimeTagsFromDate(new Date())
+  );
   const [note, setNote] = useState<string>(editingRecord?.note || '');
   const [source, setSource] = useState<'camera' | 'manual'>(
     editingRecord?.source || 'manual'
   );
+
+  // 批量匯入照片狀態
+  const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
+  const [batchProcessing, setBatchProcessing] = useState(false);
 
   // 722 連量兩次取平均狀態
   const [dualTargetSlot, setDualTargetSlot] = useState<1 | 2 | null>(null);
@@ -132,19 +169,162 @@ export function AddRecordModal({
     );
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  /**
+   * 批量處理多張血壓計照片：自動讀取每張照片 EXIF/建立時間、依時間挑標籤、並行呼叫 Gemini 辨識
+   */
+  const startBatchImport = async (files: File[]) => {
+    setStep('batch');
+    setBatchProcessing(true);
+    setFormError(null);
 
+    // 1. 先並行解析所有照片的建立時間並初始化預覽清單
+    const initialItems: BatchItem[] = await Promise.all(
+      files.map(async (file, idx) => {
+        const timeInfo = await extractPhotoTimestamp(file);
+        const autoTags = inferTimeTagsFromDate(timeInfo.date);
+        return {
+          localId: `batch-${Date.now()}-${idx}`,
+          fileName: file.name,
+          previewUrl: null,
+          status: 'pending' as const,
+          selected: true,
+          sys: '',
+          dia: '',
+          pulse: '',
+          datetime: toLocalDatetimeInput(timeInfo.date),
+          timeSource: timeInfo.source,
+          tags: autoTags,
+          note: '',
+        };
+      })
+    );
+
+    setBatchItems(initialItems);
+
+    // 2. 以 2 張並行方式壓縮並呼叫後端 AI 辨識，兼顧速度與 API 穩定性
+    const processOne = async (idx: number) => {
+      const file = files[idx];
+      const itemId = initialItems[idx].localId;
+
+      setBatchItems((prev) =>
+        prev.map((it) => (it.localId === itemId ? { ...it, status: 'scanning' } : it))
+      );
+
+      try {
+        const { base64, mimeType, previewUrl: url } = await compressImageToBase64(file);
+        setBatchItems((prev) =>
+          prev.map((it) => (it.localId === itemId ? { ...it, previewUrl: url } : it))
+        );
+
+        const res = await fetch('/api/recognize-bp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: base64, mimeType }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          setBatchItems((prev) =>
+            prev.map((it) =>
+              it.localId === itemId
+                ? {
+                    ...it,
+                    status: 'error',
+                    selected: false,
+                    errorMsg: data.detail || data.error || '辨識失敗，可手動補填',
+                  }
+                : it
+            )
+          );
+          return;
+        }
+
+        const parsed = data as RecognizeBpResult;
+        const hasValues = parsed.sys !== null && parsed.dia !== null;
+        setBatchItems((prev) =>
+          prev.map((it) =>
+            it.localId === itemId
+              ? {
+                  ...it,
+                  status: hasValues ? 'done' : 'error',
+                  selected: hasValues,
+                  sys: parsed.sys !== null ? String(parsed.sys) : '',
+                  dia: parsed.dia !== null ? String(parsed.dia) : '',
+                  pulse: parsed.pulse !== null ? String(parsed.pulse) : '72',
+                  errorMsg: hasValues
+                    ? undefined
+                    : parsed.note || '未能讀取完整血壓數字，請手動補填',
+                }
+              : it
+          )
+        );
+      } catch (err) {
+        setBatchItems((prev) =>
+          prev.map((it) =>
+            it.localId === itemId
+              ? {
+                  ...it,
+                  status: 'error',
+                  selected: false,
+                  errorMsg:
+                    err instanceof Error ? err.message : '圖片讀取或連線失敗',
+                }
+              : it
+          )
+        );
+      }
+    };
+
+    const concurrency = 2;
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(concurrency, files.length) }, async () => {
+      while (cursor < files.length) {
+        const current = cursor++;
+        await processOne(current);
+      }
+    });
+
+    await Promise.all(workers);
+    setBatchProcessing(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (fileList.length === 0) return;
+
+    // 多張照片 → 進入批量辨識與時間自動標註流程
+    if (fileList.length > 1 && !dualTargetSlot) {
+      await startBatchImport(fileList);
+      return;
+    }
+
+    const file = fileList[0];
     const targetSlot = dualTargetSlot;
     setAiError(null);
     setAiResult(null);
     setStep('scanning');
 
     try {
-      const { base64, mimeType, previewUrl: url } = await compressImageToBase64(file);
+      // 同步讀取照片 EXIF 拍攝時間／檔案建立時間，並自動對應早中晚標籤
+      const [timeInfo, compressed] = await Promise.all([
+        extractPhotoTimestamp(file),
+        compressImageToBase64(file),
+      ]);
+      const { base64, mimeType, previewUrl: url } = compressed;
       setPreviewUrl(url);
+
+      if (!targetSlot) {
+        setDatetime(toLocalDatetimeInput(timeInfo.date));
+        setTags(inferTimeTagsFromDate(timeInfo.date));
+        setTimeSourceLabel(
+          timeInfo.source === 'exif'
+            ? '已自動套用照片 EXIF 拍攝時間與時段標籤'
+            : timeInfo.source === 'file'
+            ? '已自動套用照片建立時間與時段標籤'
+            : null
+        );
+      }
 
       const res = await fetch('/api/recognize-bp', {
         method: 'POST',
@@ -188,7 +368,6 @@ export function AddRecordModal({
       if (parsed.sys !== null) setSys(String(parsed.sys));
       if (parsed.dia !== null) setDia(String(parsed.dia));
       if (parsed.pulse !== null) setPulse(String(parsed.pulse));
-      setDatetime(toLocalDatetimeInput());
       setStep('form');
     } catch (err) {
       setAiError(
@@ -196,6 +375,63 @@ export function AddRecordModal({
       );
       setStep(targetSlot ? 'dual' : 'form');
     }
+  };
+
+  const updateBatchItem = (localId: string, patch: Partial<BatchItem>) => {
+    setBatchItems((prev) =>
+      prev.map((it) => (it.localId === localId ? { ...it, ...patch } : it))
+    );
+  };
+
+  const toggleBatchTag = (localId: string, tag: BpTag) => {
+    setBatchItems((prev) =>
+      prev.map((it) => {
+        if (it.localId !== localId) return it;
+        const exists = it.tags.includes(tag);
+        return {
+          ...it,
+          tags: exists ? it.tags.filter((t) => t !== tag) : [...it.tags, tag],
+        };
+      })
+    );
+  };
+
+  const handleSaveAllBatch = () => {
+    const validPayloads: Array<Omit<BpRecord, 'id'>> = [];
+    for (const item of batchItems) {
+      if (!item.selected) continue;
+      const s = Number(item.sys);
+      const d = Number(item.dia);
+      const p = Number(item.pulse) || 72;
+      if (!s || s < 50 || s > 280 || !d || d < 30 || d > 180) {
+        setFormError(`「${item.fileName}」的血壓數值不完整，請補填或取消勾選`);
+        return;
+      }
+      validPayloads.push({
+        sys: Math.round(s),
+        dia: Math.round(d),
+        pulse: Math.round(Math.min(220, Math.max(30, p))),
+        timestamp: item.datetime
+          ? new Date(item.datetime).toISOString()
+          : new Date().toISOString(),
+        tags: item.tags,
+        note: item.note.trim() || undefined,
+        source: 'camera',
+      });
+    }
+
+    if (validPayloads.length === 0) {
+      setFormError('請至少勾選一筆有效的血壓紀錄');
+      return;
+    }
+
+    setFormError(null);
+    if (onSaveBatch) {
+      onSaveBatch(validPayloads);
+    } else {
+      validPayloads.forEach((p) => onSave(p));
+    }
+    onClose();
   };
 
   const applyDualAverage = () => {
@@ -214,12 +450,14 @@ export function AddRecordModal({
     const avgS = Math.round((s1 + s2) / 2);
     const avgD = Math.round((d1 + d2) / 2);
     const avgP = Math.round((p1 + p2) / 2);
+    const now = new Date();
 
     setSys(String(avgS));
     setDia(String(avgD));
     setPulse(String(avgP));
     setNote(`722 兩次平均（第1次 ${s1}/${d1} · 第2次 ${s2}/${d2}）`);
-    setDatetime(toLocalDatetimeInput());
+    setDatetime(toLocalDatetimeInput(now));
+    setTags(inferTimeTagsFromDate(now));
     setAiError(null);
     setStep('form');
   };
@@ -282,6 +520,11 @@ export function AddRecordModal({
       ? Math.abs(Number(reading1.sys) - Number(reading2.sys))
       : null;
 
+  const batchCompletedCount = batchItems.filter(
+    (it) => it.status === 'done' || it.status === 'error'
+  ).length;
+  const batchSelectedCount = batchItems.filter((it) => it.selected).length;
+
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
@@ -294,6 +537,8 @@ export function AddRecordModal({
               ? '添加血壓數據'
               : step === 'scanning'
               ? 'AI 辨識血壓計中'
+              : step === 'batch'
+              ? `批量匯入照片（${batchItems.length} 張）`
               : step === 'dual'
               ? '722 連量 2 次取平均'
               : '確認血壓數值'}
@@ -308,7 +553,7 @@ export function AddRecordModal({
           </button>
         </div>
 
-        {/* 隱藏的相機與相簿輸入 */}
+        {/* 隱藏的相機（單拍）與相簿（支援多選批量匯入）輸入 */}
         <input
           ref={cameraInputRef}
           type="file"
@@ -321,6 +566,7 @@ export function AddRecordModal({
           ref={galleryInputRef}
           type="file"
           accept="image/*"
+          multiple
           className="sr-only"
           onChange={handleFileChange}
         />
@@ -345,7 +591,31 @@ export function AddRecordModal({
                   <span className="ai-pill">Gemini AI</span>
                 </div>
                 <p className="choose-desc">
-                  開啟手機相機對準血壓計螢幕，自動讀取收縮壓、舒張壓與心率
+                  開啟手機相機對準血壓計螢幕，自動讀取數值與時段標籤
+                </p>
+              </div>
+            </button>
+
+            <button
+              id="btn-choose-gallery"
+              type="button"
+              className="choose-card choose-card-soft"
+              onClick={() => {
+                setDualTargetSlot(null);
+                galleryInputRef.current?.click();
+              }}
+            >
+              <div className="choose-icon-wrap soft">
+                <Images size={23} />
+              </div>
+              <div className="choose-text">
+                <div className="choose-title">
+                  從相簿批量匯入照片
+                  <span className="ai-pill">Gemini AI</span>
+                  <span className="tag-722-pill">支援多選</span>
+                </div>
+                <p className="choose-desc">
+                  可一次選取多張裝置照片，自動 AI 辨識數值、讀取建立時間並套用早上／中午／晚上標籤
                 </p>
               </div>
             </button>
@@ -376,29 +646,15 @@ export function AddRecordModal({
             </button>
 
             <button
-              id="btn-choose-gallery"
-              type="button"
-              className="choose-card choose-card-soft"
-              onClick={() => {
-                setDualTargetSlot(null);
-                galleryInputRef.current?.click();
-              }}
-            >
-              <div className="choose-icon-wrap soft">
-                <ImageIcon size={22} />
-              </div>
-              <div className="choose-text">
-                <div className="choose-title">從相簿選擇血壓計照片</div>
-                <p className="choose-desc">匯入已拍好的血壓計螢幕照片進行 AI 辨識</p>
-              </div>
-            </button>
-
-            <button
               id="btn-choose-manual"
               type="button"
               className="choose-card"
               onClick={() => {
+                const now = new Date();
                 setSource('manual');
+                setDatetime(toLocalDatetimeInput(now));
+                setTags(inferTimeTagsFromDate(now));
+                setTimeSourceLabel(null);
                 setStep('form');
               }}
             >
@@ -426,7 +682,240 @@ export function AddRecordModal({
               <Sparkles size={18} className="spin-pulse" />
               <span>正在使用 Gemini 3.5 Flash Lite 解析血壓計數值…</span>
             </div>
-            <p className="scanning-hint">正在讀取收縮壓 (SYS)、舒張壓 (DIA) 與心率 (PULSE)</p>
+            <p className="scanning-hint">正在讀取收縮壓 (SYS)、舒張壓 (DIA) 與照片拍攝時間</p>
+          </div>
+        )}
+
+        {step === 'batch' && (
+          <div className="batch-import-wrap">
+            {/* 批量辨識進度條 */}
+            <div className="batch-progress-bar">
+              <div className="batch-progress-head">
+                <span>
+                  {batchProcessing ? (
+                    <>
+                      <Loader2 size={14} className="spin" /> 正在 AI 辨識照片（{batchCompletedCount} /{' '}
+                      {batchItems.length}）…
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={14} /> 已完成 {batchItems.length} 張照片解析，請確認後一鍵儲存
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="progress-bar-track" style={{ marginBottom: 0, marginTop: 6 }}>
+                <div
+                  className="progress-bar-fill"
+                  style={{
+                    width: `${
+                      batchItems.length
+                        ? Math.round((batchCompletedCount / batchItems.length) * 100)
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="batch-items-list">
+              {batchItems.map((item) => {
+                const sNum = Number(item.sys);
+                const dNum = Number(item.dia);
+                const validBp = sNum >= 50 && dNum >= 30;
+                const lvl = validBp ? classifyBpOverall(sNum, dNum, thresholds) : null;
+                const lvlMeta = lvl ? BP_LEVEL_META[lvl] : null;
+
+                return (
+                  <div
+                    key={item.localId}
+                    className={`batch-item-card ${!item.selected ? 'unselected' : ''}`}
+                  >
+                    <div className="batch-item-top">
+                      <label className="batch-check-label">
+                        <input
+                          type="checkbox"
+                          checked={item.selected}
+                          onChange={(e) =>
+                            updateBatchItem(item.localId, { selected: e.target.checked })
+                          }
+                        />
+                        {item.previewUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.previewUrl}
+                            alt={item.fileName}
+                            className="batch-thumb"
+                          />
+                        ) : (
+                          <div className="batch-thumb placeholder">
+                            <ImageIcon size={16} />
+                          </div>
+                        )}
+                      </label>
+
+                      <div className="batch-item-meta">
+                        <div className="batch-file-row">
+                          <span className="batch-file-name">{item.fileName}</span>
+                          {item.status === 'scanning' || item.status === 'pending' ? (
+                            <span className="batch-status-pill scanning">
+                              <Loader2 size={11} className="spin" /> 辨識中
+                            </span>
+                          ) : item.status === 'done' ? (
+                            <span className="batch-status-pill ok">
+                              <CheckCircle2 size={11} /> 已辨識
+                            </span>
+                          ) : (
+                            <span className="batch-status-pill warn">
+                              <AlertCircle size={11} /> 待補填
+                            </span>
+                          )}
+                        </div>
+                        <div className="batch-time-source">
+                          {item.timeSource === 'exif'
+                            ? '📷 EXIF 拍攝時間'
+                            : item.timeSource === 'file'
+                            ? '📄 檔案建立時間'
+                            : '🕒 預設當前時間'}
+                          {lvlMeta && (
+                            <span
+                              className="batch-level-inline"
+                              style={{ color: lvlMeta.textColor }}
+                            >
+                              {' '}
+                              · {lvlMeta.label}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="batch-remove-btn"
+                        aria-label="移除此張"
+                        onClick={() =>
+                          setBatchItems((prev) =>
+                            prev.filter((it) => it.localId !== item.localId)
+                          )
+                        }
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+
+                    {item.errorMsg && (
+                      <div className="batch-item-error">{item.errorMsg}</div>
+                    )}
+
+                    {/* 可直接微調的三項數值 */}
+                    <div className="batch-inputs-row">
+                      <label className="batch-num-field">
+                        <span>收縮壓</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          placeholder="SYS"
+                          value={item.sys}
+                          onChange={(e) =>
+                            updateBatchItem(item.localId, {
+                              sys: e.target.value,
+                              selected: true,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="batch-num-field">
+                        <span>舒張壓</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          placeholder="DIA"
+                          value={item.dia}
+                          onChange={(e) =>
+                            updateBatchItem(item.localId, {
+                              dia: e.target.value,
+                              selected: true,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="batch-num-field">
+                        <span>心率</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          placeholder="BPM"
+                          value={item.pulse}
+                          onChange={(e) =>
+                            updateBatchItem(item.localId, { pulse: e.target.value })
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    {/* 可微調的測量時間（修改時間時自動同步調整早中晚標籤） */}
+                    <input
+                      type="datetime-local"
+                      className="text-input batch-dt-input"
+                      value={item.datetime}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const dt = val ? new Date(val) : null;
+                        updateBatchItem(item.localId, {
+                          datetime: val,
+                          ...(dt && !Number.isNaN(dt.getTime())
+                            ? { tags: inferTimeTagsFromDate(dt) }
+                            : {}),
+                        });
+                      }}
+                    />
+
+                    {/* 時段與情境標籤 */}
+                    <div className="batch-tags-row">
+                      {ALL_TAGS.map((tagKey) => {
+                        const active = item.tags.includes(tagKey);
+                        return (
+                          <button
+                            key={tagKey}
+                            type="button"
+                            className={`tag-chip compact ${
+                              active ? 'tag-chip-selected' : ''
+                            }`}
+                            onClick={() => toggleBatchTag(item.localId, tagKey)}
+                          >
+                            {TAG_META[tagKey].label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {formError && <p className="form-error">{formError}</p>}
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn-secondary-full"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={batchProcessing}
+              >
+                重新選圖
+              </button>
+              <button
+                id="btn-save-batch"
+                type="button"
+                className="btn-primary-full"
+                disabled={batchProcessing || batchSelectedCount === 0}
+                onClick={handleSaveAllBatch}
+              >
+                {batchProcessing
+                  ? 'AI 辨識中…'
+                  : `一次儲存 ${batchSelectedCount} 筆紀錄`}
+              </button>
+            </div>
           </div>
         )}
 
@@ -437,7 +926,15 @@ export function AddRecordModal({
               <span className={`dual-step-pill ${dualStage === 'first' ? 'active' : 'done'}`}>
                 1. 第一次量測
               </span>
-              <span className={`dual-step-pill ${dualStage === 'rest' ? 'active' : dualStage === 'second' ? 'done' : ''}`}>
+              <span
+                className={`dual-step-pill ${
+                  dualStage === 'rest'
+                    ? 'active'
+                    : dualStage === 'second'
+                    ? 'done'
+                    : ''
+                }`}
+              >
                 2. 間隔 1 分鐘
               </span>
               <span className={`dual-step-pill ${dualStage === 'second' ? 'active' : ''}`}>
@@ -510,7 +1007,11 @@ export function AddRecordModal({
                   className="btn-primary-full"
                   style={{ marginTop: 14, width: '100%' }}
                   onClick={() => {
-                    if (!Number(reading1.sys) || !Number(reading1.dia) || !Number(reading1.pulse)) {
+                    if (
+                      !Number(reading1.sys) ||
+                      !Number(reading1.dia) ||
+                      !Number(reading1.pulse)
+                    ) {
                       setAiError('請先拍照辨識或輸入第 1 次完整數值');
                       return;
                     }
@@ -528,7 +1029,7 @@ export function AddRecordModal({
             {dualStage === 'rest' && (
               <div className="dual-rest-box">
                 <div className="rest-timer-circle">
-                  <Clock size={22} color="#3B7A6E" />
+                  <Clock size={22} color="var(--primary)" />
                   <strong>{restSeconds}s</strong>
                   <span>靜坐放鬆中</span>
                 </div>
@@ -646,6 +1147,9 @@ export function AddRecordModal({
                     </div>
                   )}
                   {aiResult?.note && <p className="ai-note-text">{aiResult.note}</p>}
+                  {timeSourceLabel && (
+                    <p className="ai-time-badge">{timeSourceLabel}</p>
+                  )}
                   {aiError && (
                     <div className="ai-result-err">
                       <AlertCircle size={15} />
@@ -749,21 +1253,30 @@ export function AddRecordModal({
               </div>
             )}
 
-            {/* 測量時間 */}
+            {/* 測量時間（修改時自動更新早／中／晚標籤） */}
             <label className="form-row">
               <span className="form-label">測量時間</span>
               <input
                 type="datetime-local"
                 className="text-input"
                 value={datetime}
-                onChange={(e) => setDatetime(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDatetime(val);
+                  if (!editingRecord && val) {
+                    const dt = new Date(val);
+                    if (!Number.isNaN(dt.getTime())) {
+                      setTags(inferTimeTagsFromDate(dt));
+                    }
+                  }
+                }}
                 required
               />
             </label>
 
             {/* 情境標籤 */}
             <div className="form-row">
-              <span className="form-label">情境標籤（可複選）</span>
+              <span className="form-label">時段與情境標籤（可複選）</span>
               <div className="tag-chip-list">
                 {ALL_TAGS.map((tagKey) => {
                   const selected = tags.includes(tagKey);
