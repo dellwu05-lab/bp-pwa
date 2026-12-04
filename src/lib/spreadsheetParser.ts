@@ -454,7 +454,7 @@ function decodeTextBuffer(buffer: ArrayBuffer): string {
     return new TextDecoder('utf-8').decode(bytes.subarray(3));
   }
   const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-  // 若有大量替換字元 \uFFFD，嘗試以 Big5 解碼（台灣舊版 Excel 匯出 CSV）
+  // 若有大量替換字元 \uFFFD，嘗試以 Big5 解碼（舊版繁體中文 Excel 匯出 CSV）
   const replacementCount = (utf8.match(/\uFFFD/g) || []).length;
   if (replacementCount > 2) {
     try {

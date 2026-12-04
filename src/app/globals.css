@@ -5082,3 +5082,50 @@ html[data-skin='rhythm'] body {
   color: #E2E8F0;
 }
 
+/* =========================================
+   分區群組（統一 Gemini AI 標頭）樣式
+   ========================================= */
+.choose-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.choose-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choose-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid rgba(59, 122, 110, 0.14);
+}
+
+.choose-section-head.subtle {
+  border-bottom-color: rgba(148, 163, 184, 0.22);
+}
+
+.choose-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+}
+
+.choose-section-head.subtle .choose-section-title {
+  color: var(--text-secondary);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .choose-section-head {
+  border-bottom-color: rgba(145, 175, 220, 0.22);
+}
+

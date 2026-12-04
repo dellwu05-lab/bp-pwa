@@ -588,7 +588,7 @@ export function AddRecordModal({
         />
 
         {step === 'choose' && (
-          <div className="choose-grid">
+          <div className="choose-sections">
             {formError && (
               <div className="ai-banner warning" role="alert">
                 <AlertTriangle size={16} />
@@ -596,130 +596,147 @@ export function AddRecordModal({
               </div>
             )}
 
-            <button
-              id="btn-choose-camera"
-              type="button"
-              className="choose-card choose-card-primary"
-              onClick={() => {
-                setFormError(null);
-                setDualTargetSlot(null);
-                cameraInputRef.current?.click();
-              }}
-            >
-              <div className="choose-icon-wrap primary">
-                <Camera size={26} />
+            {/* 區塊 1：Gemini AI 智慧辨識群組（統一於標頭顯示一次 Gemini AI 徽章） */}
+            <div className="choose-section">
+              <div className="choose-section-head">
+                <span className="choose-section-title">
+                  <Sparkles size={13} /> 智慧辨識與批次匯入
+                </span>
+                <span className="ai-pill">Gemini AI</span>
               </div>
-              <div className="choose-text">
-                <div className="choose-title">
-                  拍照辨識血壓計
-                  <span className="ai-pill">Gemini AI</span>
-                </div>
-                <p className="choose-desc">
-                  開啟手機相機對準血壓計螢幕，自動讀取數值與時段標籤
-                </p>
-              </div>
-            </button>
 
-            <button
-              id="btn-choose-gallery"
-              type="button"
-              className="choose-card choose-card-soft"
-              onClick={() => {
-                setFormError(null);
-                setDualTargetSlot(null);
-                galleryInputRef.current?.click();
-              }}
-            >
-              <div className="choose-icon-wrap soft">
-                <Images size={23} />
-              </div>
-              <div className="choose-text">
-                <div className="choose-title">
-                  從相簿批量匯入照片
-                  <span className="ai-pill">Gemini AI</span>
-                  <span className="tag-722-pill">最多 {MAX_BATCH_PHOTOS} 張</span>
-                </div>
-                <p className="choose-desc">
-                  一次最多選取 {MAX_BATCH_PHOTOS} 張裝置照片，自動 AI 辨識數值、讀取建立時間並套用早上／中午／晚上標籤
-                </p>
-              </div>
-            </button>
+              <div className="choose-grid">
+                <button
+                  id="btn-choose-camera"
+                  type="button"
+                  className="choose-card choose-card-primary"
+                  onClick={() => {
+                    setFormError(null);
+                    setDualTargetSlot(null);
+                    cameraInputRef.current?.click();
+                  }}
+                >
+                  <div className="choose-icon-wrap primary">
+                    <Camera size={26} />
+                  </div>
+                  <div className="choose-text">
+                    <div className="choose-title">
+                      拍照辨識血壓計
+                      <span className="tag-722-pill">單張快拍</span>
+                    </div>
+                    <p className="choose-desc">
+                      開啟手機相機對準血壓計螢幕，自動讀取數值與時段標籤
+                    </p>
+                  </div>
+                </button>
 
-            {onOpenTableImport && (
+                <button
+                  id="btn-choose-gallery"
+                  type="button"
+                  className="choose-card choose-card-soft"
+                  onClick={() => {
+                    setFormError(null);
+                    setDualTargetSlot(null);
+                    galleryInputRef.current?.click();
+                  }}
+                >
+                  <div className="choose-icon-wrap soft">
+                    <Images size={23} />
+                  </div>
+                  <div className="choose-text">
+                    <div className="choose-title">
+                      從相簿批量匯入照片
+                      <span className="tag-722-pill">最多 {MAX_BATCH_PHOTOS} 張</span>
+                    </div>
+                    <p className="choose-desc">
+                      一次最多選取 {MAX_BATCH_PHOTOS} 張裝置照片，自動讀取建立時間並套用早上／中午／晚上標籤
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  id="btn-choose-dual-722"
+                  type="button"
+                  className="choose-card choose-card-soft"
+                  onClick={() => {
+                    setFormError(null);
+                    setDualStage('first');
+                    setRestSeconds(60);
+                    setAiError(null);
+                    setStep('dual');
+                  }}
+                >
+                  <div className="choose-icon-wrap soft">
+                    <Repeat size={22} />
+                  </div>
+                  <div className="choose-text">
+                    <div className="choose-title">
+                      722 連量 2 次取平均
+                      <span className="tag-722-pill">醫師推薦</span>
+                    </div>
+                    <p className="choose-desc">
+                      間隔 1 分鐘量測兩次（支援 AI 拍照辨識或手輸），自動計算精準平均值
+                    </p>
+                  </div>
+                </button>
+
+                {onOpenTableImport && (
+                  <button
+                    id="btn-choose-table-import"
+                    type="button"
+                    className="choose-card choose-card-soft"
+                    onClick={() => {
+                      setFormError(null);
+                      onClose();
+                      onOpenTableImport('excel');
+                    }}
+                  >
+                    <div className="choose-icon-wrap soft">
+                      <FileSpreadsheet size={23} />
+                    </div>
+                    <div className="choose-text">
+                      <div className="choose-title">
+                        匯入 Excel ／ 拍攝紀錄表
+                        <span className="tag-722-pill">Excel / 拍照</span>
+                      </div>
+                      <p className="choose-desc">
+                        直接匯入多工作表 Excel／CSV 血壓表，或拍攝紙本／螢幕表格整頁批次匯入
+                      </p>
+                    </div>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 區塊 2：手動紀錄 */}
+            <div className="choose-section">
+              <div className="choose-section-head subtle">
+                <span className="choose-section-title">手動紀錄</span>
+              </div>
+
               <button
-                id="btn-choose-table-import"
+                id="btn-choose-manual"
                 type="button"
-                className="choose-card choose-card-soft"
+                className="choose-card"
                 onClick={() => {
+                  const now = new Date();
                   setFormError(null);
-                  onClose();
-                  onOpenTableImport('excel');
+                  setSource('manual');
+                  setDatetime(toLocalDatetimeInput(now));
+                  setTags(inferTimeTagsFromDate(now));
+                  setTimeSourceLabel(null);
+                  setStep('form');
                 }}
               >
-                <div className="choose-icon-wrap soft">
-                  <FileSpreadsheet size={23} />
+                <div className="choose-icon-wrap neutral">
+                  <Edit3 size={22} />
                 </div>
                 <div className="choose-text">
-                  <div className="choose-title">
-                    匯入 Excel ／ 拍攝紀錄表
-                    <span className="ai-pill">Gemini AI</span>
-                    <span className="tag-722-pill">Excel / CSV</span>
-                  </div>
-                  <p className="choose-desc">
-                    直接匯入多工作表 Excel／CSV 血壓表，或以 AI 拍攝紙本／螢幕表格整頁批次匯入
-                  </p>
+                  <div className="choose-title">手動輸入數據</div>
+                  <p className="choose-desc">自行輸入收縮壓、舒張壓、心率與情境標籤</p>
                 </div>
               </button>
-            )}
-
-            <button
-              id="btn-choose-dual-722"
-              type="button"
-              className="choose-card choose-card-soft"
-              onClick={() => {
-                setFormError(null);
-                setDualStage('first');
-                setRestSeconds(60);
-                setAiError(null);
-                setStep('dual');
-              }}
-            >
-              <div className="choose-icon-wrap soft">
-                <Repeat size={22} />
-              </div>
-              <div className="choose-text">
-                <div className="choose-title">
-                  722 連量 2 次取平均
-                  <span className="tag-722-pill">醫師推薦</span>
-                </div>
-                <p className="choose-desc">
-                  間隔 1 分鐘量測兩次（可拍照或手輸），自動計算精準平均值
-                </p>
-              </div>
-            </button>
-
-            <button
-              id="btn-choose-manual"
-              type="button"
-              className="choose-card"
-              onClick={() => {
-                const now = new Date();
-                setFormError(null);
-                setSource('manual');
-                setDatetime(toLocalDatetimeInput(now));
-                setTags(inferTimeTagsFromDate(now));
-                setTimeSourceLabel(null);
-                setStep('form');
-              }}
-            >
-              <div className="choose-icon-wrap neutral">
-                <Edit3 size={22} />
-              </div>
-              <div className="choose-text">
-                <div className="choose-title">手動輸入數據</div>
-                <p className="choose-desc">自行輸入收縮壓、舒張壓、心率與情境標籤</p>
-              </div>
-            </button>
+            </div>
           </div>
         )}
 

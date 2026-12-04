@@ -126,7 +126,7 @@ export function SettingsTab({
     });
     showToast(
       preset === 'aha'
-        ? '已套用 AHA 2017 / 台灣居家標準（120/80）'
+        ? '已套用 AHA 2017 / 居家標準（120/80）'
         : '已套用 WHO 傳統標準（140/90）'
     );
   };

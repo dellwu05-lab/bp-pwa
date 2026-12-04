@@ -579,47 +579,55 @@ export function TableImportModal({
                 </button>
               </div>
             ) : (
-              <div className="choose-grid">
-                <button
-                  id="btn-table-camera"
-                  type="button"
-                  className="choose-card choose-card-primary"
-                  onClick={() => photoCameraRef.current?.click()}
-                >
-                  <div className="choose-icon-wrap primary">
-                    <Camera size={25} />
-                  </div>
-                  <div className="choose-text">
-                    <div className="choose-title">
-                      拍攝紙本／螢幕血壓紀錄表
-                      <span className="ai-pill">Gemini AI</span>
-                    </div>
-                    <p className="choose-desc">
-                      對準紙本血壓紀錄本、醫院紀錄卡或電腦表格畫面，一次批次辨識整頁所有紀錄
-                    </p>
-                  </div>
-                </button>
+              <div className="choose-section">
+                <div className="choose-section-head">
+                  <span className="choose-section-title">
+                    <Sparkles size={13} /> 智慧表格辨識
+                  </span>
+                  <span className="ai-pill">Gemini AI</span>
+                </div>
 
-                <button
-                  id="btn-table-gallery"
-                  type="button"
-                  className="choose-card choose-card-soft"
-                  onClick={() => photoGalleryRef.current?.click()}
-                >
-                  <div className="choose-icon-wrap soft">
-                    <Images size={23} />
-                  </div>
-                  <div className="choose-text">
-                    <div className="choose-title">
-                      從相簿選取多頁紀錄表照片
-                      <span className="ai-pill">Gemini AI</span>
-                      <span className="tag-722-pill">最多 {MAX_TABLE_PHOTOS} 張</span>
+                <div className="choose-grid">
+                  <button
+                    id="btn-table-camera"
+                    type="button"
+                    className="choose-card choose-card-primary"
+                    onClick={() => photoCameraRef.current?.click()}
+                  >
+                    <div className="choose-icon-wrap primary">
+                      <Camera size={25} />
                     </div>
-                    <p className="choose-desc">
-                      可一次選取最多 {MAX_TABLE_PHOTOS} 張表格照片或 Excel 截圖，自動批次轉成血壓紀錄
-                    </p>
-                  </div>
-                </button>
+                    <div className="choose-text">
+                      <div className="choose-title">
+                        拍攝紙本／螢幕血壓紀錄表
+                        <span className="tag-722-pill">單頁快拍</span>
+                      </div>
+                      <p className="choose-desc">
+                        對準紙本血壓紀錄本、醫院紀錄卡或電腦表格畫面，一次批次辨識整頁所有紀錄
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    id="btn-table-gallery"
+                    type="button"
+                    className="choose-card choose-card-soft"
+                    onClick={() => photoGalleryRef.current?.click()}
+                  >
+                    <div className="choose-icon-wrap soft">
+                      <Images size={23} />
+                    </div>
+                    <div className="choose-text">
+                      <div className="choose-title">
+                        從相簿選取多頁紀錄表照片
+                        <span className="tag-722-pill">最多 {MAX_TABLE_PHOTOS} 張</span>
+                      </div>
+                      <p className="choose-desc">
+                        可一次選取最多 {MAX_TABLE_PHOTOS} 張表格照片或 Excel 截圖，自動批次轉成血壓紀錄
+                      </p>
+                    </div>
+                  </button>
+                </div>
               </div>
             )}
           </div>
