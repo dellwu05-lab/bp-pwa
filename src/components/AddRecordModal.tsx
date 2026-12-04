@@ -42,6 +42,8 @@ interface AddRecordModalProps {
   onDelete?: (id: string) => void;
 }
 
+const MAX_BATCH_PHOTOS = 10;
+
 const ALL_TAGS: BpTag[] = [
   'early_morning',
   'noon',
@@ -172,7 +174,8 @@ export function AddRecordModal({
   /**
    * 批量處理多張血壓計照片：自動讀取每張照片 EXIF/建立時間、依時間挑標籤、並行呼叫 Gemini 辨識
    */
-  const startBatchImport = async (files: File[]) => {
+  const startBatchImport = async (rawFiles: File[]) => {
+    const files = rawFiles.slice(0, MAX_BATCH_PHOTOS);
     setStep('batch');
     setBatchProcessing(true);
     setFormError(null);
@@ -292,6 +295,16 @@ export function AddRecordModal({
     const fileList = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = '';
     if (fileList.length === 0) return;
+
+    // 單次最多僅限辨識 10 張照片
+    if (!dualTargetSlot && fileList.length > MAX_BATCH_PHOTOS) {
+      setFormError(
+        `單次最多僅限辨識 ${MAX_BATCH_PHOTOS} 張照片（您已選取 ${fileList.length} 張），請重新選取 ${MAX_BATCH_PHOTOS} 張以內的照片。`
+      );
+      return;
+    }
+
+    setFormError(null);
 
     // 多張照片 → 進入批量辨識與時間自動標註流程
     if (fileList.length > 1 && !dualTargetSlot) {
@@ -538,7 +551,7 @@ export function AddRecordModal({
               : step === 'scanning'
               ? 'AI 辨識血壓計中'
               : step === 'batch'
-              ? `批量匯入照片（${batchItems.length} 張）`
+              ? `批量匯入照片（${batchItems.length}/${MAX_BATCH_PHOTOS} 張）`
               : step === 'dual'
               ? '722 連量 2 次取平均'
               : '確認血壓數值'}
@@ -553,7 +566,7 @@ export function AddRecordModal({
           </button>
         </div>
 
-        {/* 隱藏的相機（單拍）與相簿（支援多選批量匯入）輸入 */}
+        {/* 隱藏的相機（單拍）與相簿（支援多選批量匯入，單次上限 10 張）輸入 */}
         <input
           ref={cameraInputRef}
           type="file"
@@ -573,11 +586,19 @@ export function AddRecordModal({
 
         {step === 'choose' && (
           <div className="choose-grid">
+            {formError && (
+              <div className="ai-banner warning" role="alert">
+                <AlertTriangle size={16} />
+                <span>{formError}</span>
+              </div>
+            )}
+
             <button
               id="btn-choose-camera"
               type="button"
               className="choose-card choose-card-primary"
               onClick={() => {
+                setFormError(null);
                 setDualTargetSlot(null);
                 cameraInputRef.current?.click();
               }}
@@ -601,6 +622,7 @@ export function AddRecordModal({
               type="button"
               className="choose-card choose-card-soft"
               onClick={() => {
+                setFormError(null);
                 setDualTargetSlot(null);
                 galleryInputRef.current?.click();
               }}
@@ -612,10 +634,10 @@ export function AddRecordModal({
                 <div className="choose-title">
                   從相簿批量匯入照片
                   <span className="ai-pill">Gemini AI</span>
-                  <span className="tag-722-pill">支援多選</span>
+                  <span className="tag-722-pill">最多 {MAX_BATCH_PHOTOS} 張</span>
                 </div>
                 <p className="choose-desc">
-                  可一次選取多張裝置照片，自動 AI 辨識數值、讀取建立時間並套用早上／中午／晚上標籤
+                  一次最多選取 {MAX_BATCH_PHOTOS} 張裝置照片，自動 AI 辨識數值、讀取建立時間並套用早上／中午／晚上標籤
                 </p>
               </div>
             </button>
@@ -625,6 +647,7 @@ export function AddRecordModal({
               type="button"
               className="choose-card choose-card-soft"
               onClick={() => {
+                setFormError(null);
                 setDualStage('first');
                 setRestSeconds(60);
                 setAiError(null);
@@ -651,6 +674,7 @@ export function AddRecordModal({
               className="choose-card"
               onClick={() => {
                 const now = new Date();
+                setFormError(null);
                 setSource('manual');
                 setDatetime(toLocalDatetimeInput(now));
                 setTags(inferTimeTagsFromDate(now));
