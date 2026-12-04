@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Images,
   Loader2,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -39,6 +40,7 @@ interface AddRecordModalProps {
   onClose: () => void;
   onSave: (record: Omit<BpRecord, 'id'>, existingId?: string) => void;
   onSaveBatch?: (records: Array<Omit<BpRecord, 'id'>>) => void;
+  onOpenTableImport?: (tab?: 'excel' | 'photo') => void;
   onDelete?: (id: string) => void;
 }
 
@@ -97,6 +99,7 @@ export function AddRecordModal({
   onClose,
   onSave,
   onSaveBatch,
+  onOpenTableImport,
   onDelete,
 }: AddRecordModalProps) {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -641,6 +644,33 @@ export function AddRecordModal({
                 </p>
               </div>
             </button>
+
+            {onOpenTableImport && (
+              <button
+                id="btn-choose-table-import"
+                type="button"
+                className="choose-card choose-card-soft"
+                onClick={() => {
+                  setFormError(null);
+                  onClose();
+                  onOpenTableImport('excel');
+                }}
+              >
+                <div className="choose-icon-wrap soft">
+                  <FileSpreadsheet size={23} />
+                </div>
+                <div className="choose-text">
+                  <div className="choose-title">
+                    匯入 Excel ／ 拍攝紀錄表
+                    <span className="ai-pill">Gemini AI</span>
+                    <span className="tag-722-pill">Excel / CSV</span>
+                  </div>
+                  <p className="choose-desc">
+                    直接匯入多工作表 Excel／CSV 血壓表，或以 AI 拍攝紙本／螢幕表格整頁批次匯入
+                  </p>
+                </div>
+              </button>
+            )}
 
             <button
               id="btn-choose-dual-722"

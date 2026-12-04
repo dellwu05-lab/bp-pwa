@@ -4775,3 +4775,310 @@ html[data-skin='rhythm'] body {
   background: rgba(10, 16, 30, 0.9);
   border-color: rgba(145, 175, 220, 0.3);
 }
+
+/* =========================================
+   Excel / CSV 與 AI 拍攝血壓紀錄表批次匯入樣式
+   ========================================= */
+.table-import-sheet {
+  max-height: 92vh;
+}
+
+.table-import-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.table-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #F1F3F6;
+}
+
+.table-mode-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.table-mode-tab.active {
+  background: #FFFFFF;
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.table-year-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #F7F9FA;
+  border: 1px solid #E5EAEF;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.table-year-select {
+  border: 1px solid #D5DCE3;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--text-main);
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.table-upload-zone {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-drop-card {
+  width: 100%;
+  border: 2px dashed rgba(59, 122, 110, 0.38);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(59, 122, 110, 0.05) 0%, rgba(59, 122, 110, 0.015) 100%);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.table-drop-card:active {
+  transform: scale(0.99);
+}
+
+.table-drop-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-drop-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.table-drop-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 320px;
+}
+
+.table-format-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.btn-ai-fallback {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: none;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-summary-bar {
+  background: #F6F8F9;
+  border: 1px solid #E3E8EC;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.table-summary-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.table-summary-title svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.table-sheet-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.table-control-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.table-sheet-chip {
+  border: 1px solid #D4DCE3;
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-sheet-chip.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.table-multi-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.table-seg-wrap {
+  display: inline-flex;
+  background: #E7ECEF;
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.table-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.table-seg-btn.active {
+  background: #FFFFFF;
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.table-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.table-mini-btn {
+  border: 1px solid #D4DCE3;
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.table-review-list {
+  max-height: 44vh;
+}
+
+.table-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.table-item-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: rgba(59, 122, 110, 0.06);
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.batch-status-pill.warn {
+  background: #FEF3C7;
+  color: #B45309;
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-mode-tabs,
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-seg-wrap {
+  background: rgba(12, 20, 38, 0.85);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-mode-tab.active,
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-seg-btn.active {
+  background: rgba(35, 52, 86, 0.95);
+  color: var(--primary);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-year-row,
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-summary-bar {
+  background: rgba(18, 28, 48, 0.85);
+  border-color: rgba(145, 175, 220, 0.28);
+}
+
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-year-select,
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-sheet-chip:not(.active),
+:is([data-skin='aurora'], [data-skin='pixel'], [data-skin='cyberpunk'], [data-skin='rhythm'])
+  .table-mini-btn {
+  background: rgba(10, 16, 30, 0.9);
+  border-color: rgba(145, 175, 220, 0.32);
+  color: #E2E8F0;
+}
+

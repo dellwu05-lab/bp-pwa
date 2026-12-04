@@ -18,6 +18,7 @@ import {
   FileText,
   Bell,
   Palette,
+  Camera,
 } from 'lucide-react';
 import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
 import { exportBackupJson, exportRecordsToCsv } from '@/lib/storage';
@@ -45,6 +46,7 @@ interface SettingsTabProps {
   onManualSync: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onImportRecords: (records: BpRecord[], nextSettings?: AppSettings) => void;
+  onOpenTableImport: (tab: 'excel' | 'photo') => void;
   onClearAllRecords: () => void;
 }
 
@@ -59,6 +61,7 @@ export function SettingsTab({
   onManualSync,
   onUpdateSettings,
   onImportRecords,
+  onOpenTableImport,
   onClearAllRecords,
 }: SettingsTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -416,6 +419,49 @@ export function SettingsTab({
                 </div>
               </div>
               <Download size={17} color="#6B7280" />
+            </button>
+
+            <button
+              id="btn-settings-import-excel"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => onOpenTableImport('excel')}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <FileSpreadsheet size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title">匯入 Excel / CSV 血壓紀錄表</div>
+                  <div className="settings-row-sub">
+                    支援 .xlsx 多工作表、1～3 次量測平均與自動防重複
+                  </div>
+                </div>
+              </div>
+              <Upload size={17} color="#6B7280" />
+            </button>
+
+            <button
+              id="btn-settings-import-table-photo"
+              type="button"
+              className="settings-row-btn"
+              onClick={() => onOpenTableImport('photo')}
+            >
+              <div className="settings-row-left">
+                <span className="settings-icon-chip">
+                  <Camera size={17} />
+                </span>
+                <div>
+                  <div className="settings-row-title" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    AI 拍攝血壓紀錄表批次匯入
+                    <span className="ai-pill">Gemini AI</span>
+                  </div>
+                  <div className="settings-row-sub">
+                    拍攝紙本紀錄本、醫院紀錄卡或螢幕表格，一次最多 5 張
+                  </div>
+                </div>
+              </div>
+              <Sparkles size={17} color="#3B7A6E" />
             </button>
 
             <button

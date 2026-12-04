@@ -130,7 +130,11 @@ export async function POST(request: NextRequest) {
       )
   );
 
-  await db.batch(stmts);
+  // D1 單次 batch 分塊（每批 50 筆），確保大量表格匯入穩定寫入
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < stmts.length; i += CHUNK_SIZE) {
+    await db.batch(stmts.slice(i, i + CHUNK_SIZE));
+  }
   return NextResponse.json({ ok: true, count: list.length });
 }
 

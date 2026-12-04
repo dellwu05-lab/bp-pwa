@@ -25,6 +25,7 @@ import { CalendarTab } from '@/components/CalendarTab';
 import { BreatheTab } from '@/components/BreatheTab';
 import { SettingsTab } from '@/components/SettingsTab';
 import { AddRecordModal } from '@/components/AddRecordModal';
+import { TableImportModal } from '@/components/TableImportModal';
 import { ExportPreviewModal } from '@/components/ExportPreviewModal';
 import { AuthModal } from '@/components/AuthModal';
 import { SkinPickerModal } from '@/components/SkinPickerModal';
@@ -58,6 +59,8 @@ export default function BpAppPage() {
   const [skinModalOpen, setSkinModalOpen] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [tableImportOpen, setTableImportOpen] = useState(false);
+  const [tableImportTab, setTableImportTab] = useState<'excel' | 'photo'>('excel');
   const [editingRecord, setEditingRecord] = useState<BpRecord | null>(null);
   const [capturedImage, setCapturedImage] = useState<CapturedImage | null>(null);
 
@@ -367,6 +370,10 @@ export default function BpAppPage() {
             onManualSync={() => syncWithCloud(records)}
             onUpdateSettings={handleUpdateSettings}
             onImportRecords={handleImportRecords}
+            onOpenTableImport={(tab) => {
+              setTableImportTab(tab);
+              setTableImportOpen(true);
+            }}
             onClearAllRecords={handleClearAllRecords}
           />
         )}
@@ -391,7 +398,22 @@ export default function BpAppPage() {
           }}
           onSave={handleSaveRecord}
           onSaveBatch={handleSaveBatch}
+          onOpenTableImport={(tab = 'excel') => {
+            setTableImportTab(tab);
+            setTableImportOpen(true);
+          }}
           onDelete={handleDeleteRecord}
+        />
+      )}
+
+      {tableImportOpen && (
+        <TableImportModal
+          isOpen={tableImportOpen}
+          initialTab={tableImportTab}
+          existingRecords={records}
+          thresholds={settings.thresholds}
+          onClose={() => setTableImportOpen(false)}
+          onSaveBatch={handleSaveBatch}
         />
       )}
 
