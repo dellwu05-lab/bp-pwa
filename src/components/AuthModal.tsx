@@ -110,31 +110,7 @@ export function AuthModal({
           </div>
         )}
 
-        {/* Google 一鍵登入 */}
-        <a
-          id="btn-google-signin"
-          href="/api/auth/google"
-          className="google-oauth-btn"
-          onClick={(e) => {
-            if (!authReady.db || !authReady.google) {
-              e.preventDefault();
-              setError(
-                !authReady.db
-                  ? '尚未綁定 Cloudflare D1 資料庫（變數名稱 DB），請先於 Cloudflare 後台完成綁定。'
-                  : '尚未設定 GOOGLE_CLIENT_ID 與 GOOGLE_CLIENT_SECRET，請於 Cloudflare Worker 的 Variables and Secrets 新增後再試。'
-              );
-            }
-          }}
-        >
-          <GoogleIcon />
-          <span>使用 Google 帳號繼續</span>
-        </a>
-
-        <div className="auth-divider">
-          <span>或使用電子郵件</span>
-        </div>
-
-        {/* 登入 / 註冊切換 */}
+        {/* 登入 / 註冊切換（全球含大陸皆可直接免翻牆使用 Email 帳號同步） */}
         <div className="auth-mode-tabs">
           <button
             type="button"
@@ -144,7 +120,7 @@ export function AuthModal({
               setError(null);
             }}
           >
-            帳號登入
+            Email 帳號登入
           </button>
           <button
             type="button"
@@ -218,6 +194,30 @@ export function AuthModal({
             <span>{mode === 'login' ? '登入並同步資料' : '註冊並開始使用'}</span>
           </button>
         </form>
+
+        <div className="auth-divider">
+          <span>或使用 Google 帳號（同信箱自動關聯）</span>
+        </div>
+
+        {/* Google 一鍵登入（與 Email 登入並存） */}
+        <a
+          id="btn-google-signin"
+          href="/api/auth/google"
+          className="google-oauth-btn"
+          onClick={(e) => {
+            if (!authReady.db || !authReady.google) {
+              e.preventDefault();
+              setError(
+                !authReady.db
+                  ? '尚未綁定 Cloudflare D1 資料庫（變數名稱 DB），請先於 Cloudflare 後台完成綁定。'
+                  : '尚未設定 GOOGLE_CLIENT_ID 與 GOOGLE_CLIENT_SECRET，請於 Cloudflare Worker 的 Variables and Secrets 新增後再試。'
+              );
+            }
+          }}
+        >
+          <GoogleIcon />
+          <span>使用 Google 帳號繼續</span>
+        </a>
       </div>
     </div>
   );

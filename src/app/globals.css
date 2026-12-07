@@ -26,8 +26,9 @@ body {
   padding: 0;
   background-color: #E9ECEF;
   color: var(--text-main);
-  font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC',
-    'Microsoft JhengHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft JhengHei', 'Microsoft YaHei', 'Noto Sans CJK TC',
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -2815,7 +2816,8 @@ body.is-capturing-screenshot .bottom-chrome {
 
 [data-skin='ocean'] .app-shell,
 html[data-skin='ocean'] body {
-  font-family: 'Zen Maru Gothic', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Yuanti TC', 'Yuanti SC',
+    'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Microsoft YaHei', sans-serif;
 }
 
 [data-skin='ocean'] .app-shell {
@@ -2975,7 +2977,8 @@ html[data-skin='ocean'] body {
 
 [data-skin='cute'] .app-shell,
 html[data-skin='cute'] body {
-  font-family: 'Zen Maru Gothic', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Yuanti TC', 'Yuanti SC',
+    'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Microsoft YaHei', sans-serif;
 }
 
 [data-skin='cute'] .app-shell {
@@ -3863,7 +3866,8 @@ html[data-skin='aurora'] body {
 [data-skin='pixel'].app-viewport,
 html[data-skin='pixel'] body {
   background-color: #0B1024;
-  font-family: 'DotGothic16', 'Noto Sans TC', monospace;
+  font-family: 'SF Mono', 'Menlo', 'Consolas', 'Courier New', 'PingFang TC', 'PingFang SC',
+    'Microsoft JhengHei', monospace;
 }
 
 [data-skin='pixel'] .app-shell {
@@ -3875,7 +3879,8 @@ html[data-skin='pixel'] body {
       transparent 6px
     ),
     #131933;
-  font-family: 'DotGothic16', 'Noto Sans TC', monospace;
+  font-family: 'SF Mono', 'Menlo', 'Consolas', 'Courier New', 'PingFang TC', 'PingFang SC',
+    'Microsoft JhengHei', monospace;
 }
 
 [data-skin='pixel'] .surface-card,

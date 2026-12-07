@@ -91,7 +91,7 @@ export function openDoctorSummaryReport(
   <style>
     @page { size: A4; margin: 14mm; }
     body {
-      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Microsoft YaHei', sans-serif;
       color: #111827;
       margin: 0;
       padding: 20px;
