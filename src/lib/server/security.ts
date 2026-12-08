@@ -1,6 +1,6 @@
-import { NextRequest } from 'next/server';
-import { BpRecord, BpTag, SkinId } from '@/lib/types';
-import { D1DatabaseLike } from './db';
+import type { NextRequest } from 'next/server';
+import type { BpRecord, BpTag, SkinId } from '@/lib/types';
+import type { D1DatabaseLike } from './db';
 
 const ALLOWED_TAGS = new Set<BpTag>([
   'early_morning',
@@ -241,6 +241,11 @@ export function sanitizeBpRecord(raw: unknown): BpRecord | null {
 
   const source: 'camera' | 'manual' = obj.source === 'camera' ? 'camera' : 'manual';
 
+  const profileId =
+    typeof obj.profileId === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(obj.profileId.trim())
+      ? obj.profileId.trim()
+      : 'default';
+
   return {
     id,
     sys,
@@ -250,6 +255,7 @@ export function sanitizeBpRecord(raw: unknown): BpRecord | null {
     tags,
     note,
     source,
+    profileId,
   };
 }
 
@@ -271,6 +277,31 @@ export function sanitizeSettingsPayload(
   }
   if (typeof obj.skin === 'string' && ALLOWED_SKINS.has(obj.skin as SkinId)) {
     cleaned.skin = obj.skin;
+  }
+  if (Array.isArray(obj.profiles)) {
+    const validProfiles: Array<{ id: string; name: string; color: string }> = [];
+    for (const p of obj.profiles.slice(0, 8)) {
+      if (!p || typeof p !== 'object') continue;
+      const po = p as Record<string, unknown>;
+      const pid = typeof po.id === 'string' ? po.id.trim() : '';
+      const pname = typeof po.name === 'string' ? po.name.trim().slice(0, 20) : '';
+      const pcolor =
+        typeof po.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(po.color.trim())
+          ? po.color.trim()
+          : '#3B7A6E';
+      if (pid && /^[a-zA-Z0-9_-]{1,40}$/.test(pid) && pname) {
+        validProfiles.push({ id: pid, name: pname, color: pcolor });
+      }
+    }
+    if (validProfiles.length > 0) {
+      cleaned.profiles = validProfiles;
+    }
+  }
+  if (
+    typeof obj.activeProfileId === 'string' &&
+    /^[a-zA-Z0-9_-]{1,40}$/.test(obj.activeProfileId.trim())
+  ) {
+    cleaned.activeProfileId = obj.activeProfileId.trim();
   }
 
   if (obj.thresholds && typeof obj.thresholds === 'object' && !Array.isArray(obj.thresholds)) {

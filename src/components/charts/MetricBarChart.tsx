@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 
 export interface BarDatum {
   label: string;
@@ -38,6 +38,9 @@ export function MetricBarChart({
   showValueLabels = true,
   ariaLabel,
 }: MetricBarChartProps) {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activeItem =
+    selectedIndex !== null && selectedIndex < data.length ? data[selectedIndex] : null;
   const width = 340;
   const height = 162;
   const padLeft = 34;
@@ -176,26 +179,40 @@ export function MetricBarChart({
           const topY = getY(item.value);
           const baseY = padTop + plotH;
           const barH = Math.max(4, baseY - topY);
+          const isSelected = selectedIndex === i;
           return (
-            <g key={item.key}>
+            <g
+              key={item.key}
+              style={{ cursor: 'pointer' }}
+              onClick={() => setSelectedIndex(isSelected ? null : i)}
+            >
+              {/* 加寬觸控熱區，方便手機手指點擊檢視 */}
+              <rect
+                x={cx - Math.max(barW, 14) / 2}
+                y={padTop}
+                width={Math.max(barW, 14)}
+                height={plotH}
+                fill="transparent"
+              />
               <rect
                 x={cx - barW / 2}
                 y={topY}
                 width={barW}
                 height={barH}
                 fill={item.color}
+                opacity={selectedIndex === null || isSelected ? 1 : 0.45}
                 rx="2"
               />
-              {showValueLabels && !dense && (
+              {(isSelected || (showValueLabels && !dense)) && (
                 <text
                   x={cx}
                   y={topY - 6}
                   textAnchor="middle"
-                  fontSize="9.5"
-                  fontWeight="500"
+                  fontSize={isSelected ? '10.5' : '9.5'}
+                  fontWeight={isSelected ? '700' : '500'}
                   fill="var(--chart-text, #374151)"
                 >
-                  {item.value.toFixed(1)}
+                  {Math.round(item.value)}
                 </text>
               )}
               {showXLabel && (
@@ -204,6 +221,7 @@ export function MetricBarChart({
                   y={height - 6}
                   textAnchor="middle"
                   fontSize={dense ? '9.5' : '10.5'}
+                  fontWeight={isSelected ? '700' : '400'}
                   fill="var(--chart-text, #374151)"
                 >
                   {item.label}
@@ -238,6 +256,49 @@ export function MetricBarChart({
           </>
         )}
       </svg>
+
+      {activeItem && (
+        <div
+          data-html2canvas-ignore="true"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '6px 10px',
+            marginBottom: 8,
+            borderRadius: 10,
+            background: 'rgba(59, 122, 110, 0.08)',
+            fontSize: 12.5,
+            color: 'var(--text-primary, #111827)',
+          }}
+        >
+          <span>
+            <span
+              className="bucket-dot"
+              style={{
+                backgroundColor: activeItem.color,
+                display: 'inline-block',
+                marginRight: 6,
+              }}
+            />
+            <strong>{activeItem.label}</strong>：{Math.round(activeItem.value)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedIndex(null)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#6B7280',
+              cursor: 'pointer',
+              fontSize: 12,
+            }}
+            aria-label="關閉數值提示"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* 下方四格區間百分比卡片 */}
       <div className="bucket-grid">

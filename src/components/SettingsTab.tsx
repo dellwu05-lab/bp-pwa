@@ -23,9 +23,12 @@ import {
   UserPen,
   ShieldAlert,
   Type as TypeIcon,
+  Users,
+  Plus,
 } from 'lucide-react';
 import { AHA_THRESHOLDS, WHO_THRESHOLDS } from '@/lib/bpClassification';
 import {
+  DEFAULT_PROFILES,
   exportBackupJson,
   exportRecordsToCsv,
   sanitizeImportedRecords,
@@ -91,6 +94,7 @@ export function SettingsTab({
   const [newPwd, setNewPwd] = useState('');
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [accountBusy, setAccountBusy] = useState(false);
+  const [newProfileName, setNewProfileName] = useState('');
 
   const [aiStatus, setAiStatus] = useState<{
     loading: boolean;
@@ -586,6 +590,151 @@ export function SettingsTab({
           )}
         </section>
 
+        {/* 受測者／家庭成員檔案 */}
+        {(() => {
+          const profiles =
+            settings.profiles && settings.profiles.length > 0
+              ? settings.profiles
+              : DEFAULT_PROFILES;
+          const activeId = settings.activeProfileId || 'default';
+          const palette = ['#3B7A6E', '#C86A2B', '#5154A3', '#2E7D4F', '#B8383B', '#8F6A08'];
+
+          const handleAddProfile = (e: React.FormEvent) => {
+            e.preventDefault();
+            const trimmed = newProfileName.trim().slice(0, 20);
+            if (!trimmed) return;
+            if (profiles.length >= 8) {
+              showToast('最多支援 8 位家庭成員檔案');
+              return;
+            }
+            const nextProfile = {
+              id: `p_${Date.now().toString(36)}`,
+              name: trimmed,
+              color: palette[profiles.length % palette.length],
+            };
+            onUpdateSettings({
+              ...settings,
+              profiles: [...profiles, nextProfile],
+              activeProfileId: nextProfile.id,
+            });
+            setNewProfileName('');
+            showToast(`已新增並切換至「${trimmed}」的血壓檔案`);
+          };
+
+          const handleRemoveProfile = (pid: string) => {
+            if (pid === 'default') return;
+            const nextProfiles = profiles.filter((p) => p.id !== pid);
+            onUpdateSettings({
+              ...settings,
+              profiles: nextProfiles.length > 0 ? nextProfiles : DEFAULT_PROFILES,
+              activeProfileId: activeId === pid ? 'default' : activeId,
+            });
+            showToast('已移除該成員檔案');
+          };
+
+          return (
+            <section className="surface-card" id="card-family-profiles">
+              <div className="settings-card-head">
+                <Users size={18} color="#3B7A6E" />
+                <h2>受測者／家庭成員檔案</h2>
+              </div>
+              <p className="settings-desc">
+                可為家人（如爸爸、媽媽、配偶）建立獨立血壓檔案，首頁與報表將自動分開統計。
+              </p>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                {profiles.map((p) => {
+                  const isActive = p.id === activeId;
+                  return (
+                    <div
+                      key={p.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        borderRadius: 999,
+                        border: isActive ? `1.5px solid ${p.color}` : '1px solid #D1D5DB',
+                        background: isActive ? '#EBF4F1' : '#FFFFFF',
+                        fontSize: 13,
+                        fontWeight: isActive ? 700 : 500,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateSettings({ ...settings, activeProfileId: p.id });
+                          showToast(`已切換受測者：${p.name}`);
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                          color: 'inherit',
+                          fontWeight: 'inherit',
+                        }}
+                      >
+                        <span
+                          className="filter-dot"
+                          style={{ backgroundColor: p.color }}
+                        />
+                        <span>{p.name}</span>
+                      </button>
+                      {p.id !== 'default' && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveProfile(p.id)}
+                          aria-label={`移除 ${p.name}`}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#9CA3AF',
+                            cursor: 'pointer',
+                            padding: '0 2px',
+                            fontSize: 13,
+                          }}
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {profiles.length < 8 && (
+                <form
+                  onSubmit={handleAddProfile}
+                  style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+                >
+                  <input
+                    type="text"
+                    value={newProfileName}
+                    onChange={(e) => setNewProfileName(e.target.value)}
+                    placeholder="新增家人名稱（例如：爸爸、媽媽）"
+                    maxLength={20}
+                    style={{
+                      flex: 1,
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      border: '1px solid #D1D5DB',
+                      fontSize: 13.5,
+                    }}
+                  />
+                  <button type="submit" className="btn-sync-sm" disabled={!newProfileName.trim()}>
+                    <Plus size={14} />
+                    <span>新增</span>
+                  </button>
+                </form>
+              )}
+            </section>
+          );
+        })()}
+
         {/* 外觀主題風格（Skin） */}
         <section className="surface-card" id="card-skin-settings">
           <div className="settings-card-head">
@@ -740,7 +889,10 @@ export function SettingsTab({
                   showToast('目前尚無真實紀錄可產生就診摘要');
                   return;
                 }
-                openDoctorSummaryReport(records, thresholds, user);
+                const activeProfile = (settings.profiles || DEFAULT_PROFILES).find(
+                  (p) => p.id === (settings.activeProfileId || 'default')
+                );
+                openDoctorSummaryReport(records, thresholds, user, activeProfile?.name);
                 showToast('已開啟 A4 醫師就診摘要（可列印或另存 PDF）');
               }}
             >

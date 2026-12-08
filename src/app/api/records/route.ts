@@ -19,7 +19,7 @@ export async function GET() {
 
   const rows = await db
     .prepare(
-      `SELECT id, sys, dia, pulse, timestamp, tags, note, source
+      `SELECT id, sys, dia, pulse, timestamp, tags, note, source, profile_id
        FROM bp_records
        WHERE user_id = ?
        ORDER BY timestamp DESC`
@@ -34,6 +34,7 @@ export async function GET() {
       tags: string;
       note: string | null;
       source: string | null;
+      profile_id: string | null;
     }>();
 
   const records: BpRecord[] = (rows.results || []).map((r) => {
@@ -52,6 +53,7 @@ export async function GET() {
       tags: parsedTags,
       note: r.note || undefined,
       source: r.source === 'camera' ? 'camera' : 'manual',
+      profileId: r.profile_id || 'default',
     };
   });
 
@@ -125,8 +127,8 @@ export async function POST(request: NextRequest) {
   const stmts = list.map((rec) =>
     db
       .prepare(
-        `INSERT INTO bp_records (id, user_id, sys, dia, pulse, timestamp, tags, note, source, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO bp_records (id, user_id, sys, dia, pulse, timestamp, tags, note, source, profile_id, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            sys = excluded.sys,
            dia = excluded.dia,
@@ -135,6 +137,7 @@ export async function POST(request: NextRequest) {
            tags = excluded.tags,
            note = excluded.note,
            source = excluded.source,
+           profile_id = excluded.profile_id,
            updated_at = excluded.updated_at
          WHERE bp_records.user_id = excluded.user_id`
       )
@@ -148,6 +151,7 @@ export async function POST(request: NextRequest) {
         JSON.stringify(rec.tags),
         rec.note || null,
         rec.source || 'manual',
+        rec.profileId || 'default',
         now
       )
   );

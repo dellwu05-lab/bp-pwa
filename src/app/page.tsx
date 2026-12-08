@@ -10,6 +10,7 @@ import {
   TabId,
 } from '@/lib/types';
 import {
+  DEFAULT_PROFILES,
   DEFAULT_SETTINGS,
   clearLocalUserData,
   getSampleRecords,
@@ -61,6 +62,7 @@ export default function BpAppPage() {
   const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
   const [skinModalOpen, setSkinModalOpen] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -72,6 +74,11 @@ export default function BpAppPage() {
   const [exportInitialVariant, setExportInitialVariant] = useState<ExportVariant>('current');
 
   const activeSkin: SkinId = settings.skin || 'classic';
+  const profiles =
+    settings.profiles && settings.profiles.length > 0 ? settings.profiles : DEFAULT_PROFILES;
+  const activeProfileId = profiles.some((p) => p.id === settings.activeProfileId)
+    ? settings.activeProfileId!
+    : profiles[0].id;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-skin', activeSkin);
@@ -204,19 +211,43 @@ export default function BpAppPage() {
     }
   }, [syncWithCloud]);
 
+  // 監聽網路離線／恢復上線狀態，恢復連線時自動觸發雲端同步
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    queueMicrotask(() => setIsOffline(!navigator.onLine));
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => {
+      setIsOffline(false);
+      if (user) {
+        syncWithCloud(loadRecords(), user.id);
+      }
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [user, syncWithCloud]);
+
+  const profileRecords = records.filter(
+    (r) => (r.profileId || 'default') === activeProfileId
+  );
+
   const useSampleOnHome =
-    hydrated && records.length === 0 && settings.showSampleWhenEmpty;
-  const homeRecords = useSampleOnHome ? sampleRecords : records;
+    hydrated && profileRecords.length === 0 && settings.showSampleWhenEmpty;
+  const homeRecords = useSampleOnHome ? sampleRecords : profileRecords;
 
   const handleSaveRecord = (
     payload: Omit<BpRecord, 'id'>,
     existingId?: string
   ) => {
     const savedRecord: BpRecord = existingId
-      ? { ...payload, id: existingId }
+      ? { ...payload, id: existingId, profileId: payload.profileId || activeProfileId }
       : {
           ...payload,
           id: `bp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          profileId: activeProfileId,
         };
 
     setRecords((prev) => {
@@ -246,6 +277,7 @@ export default function BpAppPage() {
     const newRecords: BpRecord[] = payloads.map((payload, idx) => ({
       ...payload,
       id: `bp-${nowMs + idx}-${Math.random().toString(36).slice(2, 7)}`,
+      profileId: payload.profileId || activeProfileId,
     }));
 
     setRecords((prev) => {
@@ -397,6 +429,25 @@ export default function BpAppPage() {
       <main className="app-shell">
         <AppSkinBackground skin={activeSkin} />
 
+        {isOffline && (
+          <div
+            role="status"
+            data-html2canvas-ignore="true"
+            style={{
+              margin: '8px 16px 0',
+              padding: '7px 12px',
+              borderRadius: 10,
+              background: '#EEF2FF',
+              color: '#3730A3',
+              fontSize: 12,
+              textAlign: 'center',
+              fontWeight: 600,
+            }}
+          >
+            目前處於離線模式：仍可正常記錄與檢視血壓，恢復連線後將自動同步
+          </div>
+        )}
+
         {syncError && (
           <div
             role="status"
@@ -439,6 +490,11 @@ export default function BpAppPage() {
             thresholds={settings.thresholds}
             skin={activeSkin}
             user={user}
+            profiles={profiles}
+            activeProfileId={activeProfileId}
+            onSelectProfile={(pid) =>
+              handleUpdateSettings({ ...settings, activeProfileId: pid })
+            }
             onOpenAuth={() => {
               if (user) setActiveTab('settings');
               else {
@@ -455,7 +511,7 @@ export default function BpAppPage() {
 
         {activeTab === 'log' && (
           <LogTab
-            records={records}
+            records={profileRecords}
             thresholds={settings.thresholds}
             onEditRecord={openEditRecordModal}
             onOpenAdd={openNewRecordModal}
@@ -464,7 +520,7 @@ export default function BpAppPage() {
 
         {activeTab === 'calendar' && (
           <CalendarTab
-            records={records}
+            records={profileRecords}
             thresholds={settings.thresholds}
             skin={activeSkin}
             onOpenAdd={openNewRecordModal}
@@ -477,7 +533,7 @@ export default function BpAppPage() {
 
         {activeTab === 'settings' && (
           <SettingsTab
-            records={records}
+            records={profileRecords}
             settings={settings}
             user={user}
             authReady={authReady}
@@ -534,7 +590,7 @@ export default function BpAppPage() {
         <TableImportModal
           isOpen={tableImportOpen}
           initialTab={tableImportTab}
-          existingRecords={records}
+          existingRecords={profileRecords}
           thresholds={settings.thresholds}
           onClose={() => setTableImportOpen(false)}
           onSaveBatch={handleSaveBatch}
