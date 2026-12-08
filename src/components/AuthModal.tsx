@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Mail, Lock, User, Loader2, AlertCircle, Cloud } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Mail, Lock, User, Loader2, AlertCircle, Cloud, Eye, EyeOff } from 'lucide-react';
 import { AuthReadyStatus, ClientAuthUser } from '@/lib/types';
 
 interface AuthModalProps {
@@ -45,9 +45,19 @@ export function AuthModal({
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -81,7 +91,7 @@ export function AuthModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="帳號登入與註冊">
       <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-header">
@@ -110,7 +120,6 @@ export function AuthModal({
           </div>
         )}
 
-        {/* 登入 / 註冊切換（全球含大陸皆可直接免翻牆使用 Email 帳號同步） */}
         <div className="auth-mode-tabs">
           <button
             type="button"
@@ -157,6 +166,7 @@ export function AuthModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={160}
               autoComplete="email"
             />
           </label>
@@ -165,14 +175,31 @@ export function AuthModal({
             <Lock size={16} className="auth-input-icon" />
             <input
               id="input-auth-password"
-              type="password"
-              placeholder={mode === 'register' ? '設定密碼（至少 6 碼）' : '密碼'}
+              type={showPwd ? 'text' : 'password'}
+              placeholder={mode === 'register' ? '設定密碼（至少 8 碼）' : '密碼'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={mode === 'register' ? 8 : 6}
+              maxLength={128}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             />
+            <button
+              type="button"
+              onClick={() => setShowPwd((v) => !v)}
+              aria-label={showPwd ? '隱藏密碼' : '顯示密碼'}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#6B7280',
+                cursor: 'pointer',
+                padding: '4px',
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </label>
 
           {error && (
@@ -188,9 +215,7 @@ export function AuthModal({
             className="btn-primary-full"
             disabled={submitting}
           >
-            {submitting ? (
-              <Loader2 size={17} className="spin" />
-            ) : null}
+            {submitting ? <Loader2 size={17} className="spin" /> : null}
             <span>{mode === 'login' ? '登入並同步資料' : '註冊並開始使用'}</span>
           </button>
         </form>
@@ -199,7 +224,6 @@ export function AuthModal({
           <span>或使用 Google 帳號（同信箱自動關聯）</span>
         </div>
 
-        {/* Google 一鍵登入（與 Email 登入並存） */}
         <a
           id="btn-google-signin"
           href="/api/auth/google"

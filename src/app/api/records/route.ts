@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/server/auth';
 import { getD1Database } from '@/lib/server/db';
+import { MAX_RECORDS_BATCH, checkSameOrigin, sanitizeBpRecord } from '@/lib/server/security';
 import { BpRecord } from '@/lib/types';
 
 /**
@@ -75,6 +76,9 @@ export async function GET() {
  * POST /api/records — 新增／更新單筆或批次同步多筆血壓紀錄至 D1
  */
 export async function POST(request: NextRequest) {
+  if (!checkSameOrigin(request)) {
+    return NextResponse.json({ error: '不允許的跨站請求來源' }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: '尚未登入' }, { status: 401 });
@@ -84,19 +88,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'D1 資料庫未綁定' }, { status: 503 });
   }
 
-  const body = (await request.json()) as {
-    record?: BpRecord;
-    records?: BpRecord[];
-  };
+  let body: { record?: unknown; records?: unknown[] };
+  try {
+    body = (await request.json()) as { record?: unknown; records?: unknown[] };
+  } catch {
+    return NextResponse.json({ error: '無效的 JSON 請求內容' }, { status: 400 });
+  }
 
-  const list: BpRecord[] = body.records
+  const rawList: unknown[] = Array.isArray(body.records)
     ? body.records
     : body.record
     ? [body.record]
     : [];
 
-  if (list.length === 0) {
+  if (rawList.length === 0) {
     return NextResponse.json({ ok: true, count: 0 });
+  }
+  if (rawList.length > MAX_RECORDS_BATCH) {
+    return NextResponse.json(
+      { error: `單次批次上限為 ${MAX_RECORDS_BATCH} 筆，請分批同步` },
+      { status: 400 }
+    );
+  }
+
+  const list: BpRecord[] = [];
+  for (const item of rawList) {
+    const clean = sanitizeBpRecord(item);
+    if (clean) list.push(clean);
+  }
+
+  if (list.length === 0) {
+    return NextResponse.json({ error: '無有效的血壓紀錄資料' }, { status: 400 });
   }
 
   const now = new Date().toISOString();
@@ -119,11 +141,11 @@ export async function POST(request: NextRequest) {
       .bind(
         rec.id,
         user.id,
-        Math.round(rec.sys),
-        Math.round(rec.dia),
-        Math.round(rec.pulse),
+        rec.sys,
+        rec.dia,
+        rec.pulse,
         rec.timestamp,
-        JSON.stringify(rec.tags || []),
+        JSON.stringify(rec.tags),
         rec.note || null,
         rec.source || 'manual',
         now
@@ -142,6 +164,9 @@ export async function POST(request: NextRequest) {
  * DELETE /api/records?id=xxx 或 DELETE /api/records?all=true
  */
 export async function DELETE(request: NextRequest) {
+  if (!checkSameOrigin(request)) {
+    return NextResponse.json({ error: '不允許的跨站請求來源' }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: '尚未登入' }, { status: 401 });

@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  MAX_PASSWORD_LENGTH,
   SESSION_COOKIE_NAME,
   buildSessionCookieOptions,
   createSessionForUser,
   hashPassword,
 } from '@/lib/server/auth';
 import { getD1Database } from '@/lib/server/db';
+import { checkRateLimit, checkSameOrigin, getClientIp } from '@/lib/server/security';
 
 export async function POST(request: NextRequest) {
   try {
+    if (!checkSameOrigin(request)) {
+      return NextResponse.json({ error: '不允許的跨站請求來源' }, { status: 403 });
+    }
+
     const db = await getD1Database();
     if (!db) {
       return NextResponse.json(
@@ -21,6 +27,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(db, `auth_register:${ip}`, 8, 60 * 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: '註冊頻率過高，請稍後再試' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = (await request.json()) as {
       email?: string;
       password?: string;
@@ -29,13 +44,16 @@ export async function POST(request: NextRequest) {
 
     const email = (body.email || '').trim().toLowerCase();
     const password = body.password || '';
-    const name = (body.name || '').trim() || email.split('@')[0] || '使用者';
+    const name = ((body.name || '').trim() || email.split('@')[0] || '使用者').slice(0, 32);
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: '請輸入正確的電子郵件格式' }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: '密碼長度至少需要 6 個字元' }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ error: '密碼長度至少需要 8 個字元' }, { status: 400 });
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      return NextResponse.json({ error: '密碼長度不可超過 128 個字元' }, { status: 400 });
     }
 
     const existing = await db
@@ -71,6 +89,7 @@ export async function POST(request: NextRequest) {
         name,
         avatarUrl: null,
         provider: 'email' as const,
+        hasPassword: true,
       },
     });
     res.cookies.set(SESSION_COOKIE_NAME, sessionToken, buildSessionCookieOptions());

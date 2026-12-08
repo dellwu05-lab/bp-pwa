@@ -14,6 +14,7 @@ import {
   CalendarCheck2,
   Pill,
   Palette,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -27,6 +28,7 @@ import {
   computeMedicationComparison,
   computeMorningBedtimeComparison,
   computePercentages,
+  isHypertensiveCrisis,
 } from '@/lib/bpClassification';
 import {
   BpLevel,
@@ -100,12 +102,16 @@ export function HomeTab({
   const captureRef = useRef<HTMLDivElement | null>(null);
   const [range, setRange] = useState<ChartRange>('7d');
   const [mounted, setMounted] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(0);
   const [isExporting, setIsExporting] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [infoTip, setInfoTip] = useState<string | null>(null);
 
   useEffect(() => {
-    queueMicrotask(() => setMounted(true));
+    queueMicrotask(() => {
+      setNowMs(Date.now());
+      setMounted(true);
+    });
   }, []);
 
   const series = mounted ? buildHomeSeries(records, range) : [];
@@ -251,6 +257,46 @@ export function HomeTab({
             </div>
           )}
 
+          {mounted &&
+            !isSample &&
+            records.length > 0 &&
+            (() => {
+              const latest = [...records].sort(
+                (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+              )[0];
+              const within24h =
+                nowMs > 0 &&
+                nowMs - new Date(latest.timestamp).getTime() <= 24 * 60 * 60 * 1000;
+              if (!within24h || !isHypertensiveCrisis(latest.sys, latest.dia)) return null;
+              return (
+                <div
+                  role="alert"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#991B1B',
+                    fontSize: 12.5,
+                    lineHeight: 1.45,
+                    marginBottom: 10,
+                  }}
+                >
+                  <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    <strong>高血壓危象警示：</strong>最近一筆紀錄為{' '}
+                    <strong>
+                      {latest.sys}/{latest.dia} mmHg
+                    </strong>
+                    （≥180/120）。請靜坐休息 5 分鐘後複測，若持續偏高或伴隨胸痛、呼吸困難、視力模糊，請立即就醫。
+                  </span>
+                </div>
+              );
+            })()}
+
           {skin === 'pixel' && <PixelRpgStatusBar />}
 
           <div className="card-top-row">
@@ -258,7 +304,7 @@ export function HomeTab({
               <h1 className="card-title">
                 血壓
                 <span className="range-tag-inline">
-                  {range === '7d' ? '近 7 次' : '近 30 天日均'}
+                  {range === '7d' ? '近 7 天日均' : '近 30 天日均'}
                 </span>
               </h1>
               <button

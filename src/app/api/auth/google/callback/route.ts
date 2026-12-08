@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   OAUTH_STATE_COOKIE_NAME,
+  OAUTH_VERIFIER_COOKIE_NAME,
   SESSION_COOKIE_NAME,
   buildSessionCookieOptions,
   createSessionForUser,
@@ -29,7 +30,8 @@ export async function GET(request: NextRequest) {
 
   const cookieStore = await cookies();
   const expectedState = cookieStore.get(OAUTH_STATE_COOKIE_NAME)?.value;
-  if (!code || !state || !expectedState || state !== expectedState) {
+  const codeVerifier = cookieStore.get(OAUTH_VERIFIER_COOKIE_NAME)?.value;
+  if (!code || !state || !expectedState || state !== expectedState || !codeVerifier) {
     return NextResponse.redirect(`${origin}/?auth_error=invalid_state`);
   }
 
@@ -51,6 +53,7 @@ export async function GET(request: NextRequest) {
         client_secret: clientSecret,
         redirect_uri: redirectUri,
         grant_type: 'authorization_code',
+        code_verifier: codeVerifier,
       }),
     });
 
@@ -76,22 +79,26 @@ export async function GET(request: NextRequest) {
     if (!profile.sub || !email) {
       return NextResponse.redirect(`${origin}/?auth_error=google_profile_failed`);
     }
+    if (profile.email_verified !== true) {
+      return NextResponse.redirect(`${origin}/?auth_error=google_unverified_email`);
+    }
 
-    const displayName = (profile.name || email.split('@')[0] || 'Google 使用者').trim();
+    const displayName = (profile.name || email.split('@')[0] || 'Google 使用者').trim().slice(0, 32);
     const avatarUrl = profile.picture || null;
 
-    // 依 google_sub 或 email 查找既有帳號（支援同 Email 自動關聯）
+    // 依 google_sub 或已驗證之 email 查找既有帳號（支援同 Email 安全關聯）
     const existing = await db
-      .prepare(`SELECT id FROM users WHERE google_sub = ? OR email = ?`)
+      .prepare(`SELECT id, name FROM users WHERE google_sub = ? OR email = ?`)
       .bind(profile.sub, email)
-      .first<{ id: string }>();
+      .first<{ id: string; name: string }>();
 
     let userId: string;
     if (existing) {
       userId = existing.id;
+      const keepName = existing.name?.trim() ? existing.name : displayName;
       await db
         .prepare(`UPDATE users SET google_sub = ?, name = ?, avatar_url = ? WHERE id = ?`)
-        .bind(profile.sub, displayName, avatarUrl, userId)
+        .bind(profile.sub, keepName, avatarUrl, userId)
         .run();
     } else {
       userId = `u_${crypto.randomUUID()}`;
@@ -109,6 +116,7 @@ export async function GET(request: NextRequest) {
     const res = NextResponse.redirect(`${origin}/?auth=success`);
     res.cookies.set(SESSION_COOKIE_NAME, sessionToken, buildSessionCookieOptions());
     res.cookies.set(OAUTH_STATE_COOKIE_NAME, '', buildSessionCookieOptions(0));
+    res.cookies.set(OAUTH_VERIFIER_COOKIE_NAME, '', buildSessionCookieOptions(0));
     return res;
   } catch (err) {
     console.error('[google/callback] error:', err);

@@ -55,8 +55,12 @@ export async function getD1Database(): Promise<D1DatabaseLike | null> {
           token_hash TEXT PRIMARY KEY,
           user_id TEXT NOT NULL,
           expires_at TEXT NOT NULL,
-          created_at TEXT NOT NULL
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )`),
+        db.prepare(
+          `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`
+        ),
         db.prepare(`CREATE TABLE IF NOT EXISTS bp_records (
           id TEXT PRIMARY KEY,
           user_id TEXT NOT NULL,
@@ -67,7 +71,8 @@ export async function getD1Database(): Promise<D1DatabaseLike | null> {
           tags TEXT NOT NULL DEFAULT '[]',
           note TEXT,
           source TEXT DEFAULT 'manual',
-          updated_at TEXT NOT NULL
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )`),
         db.prepare(
           `CREATE INDEX IF NOT EXISTS idx_bp_records_user_ts ON bp_records(user_id, timestamp DESC)`
@@ -75,7 +80,13 @@ export async function getD1Database(): Promise<D1DatabaseLike | null> {
         db.prepare(`CREATE TABLE IF NOT EXISTS user_settings (
           user_id TEXT PRIMARY KEY,
           settings_json TEXT NOT NULL,
-          updated_at TEXT NOT NULL
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (
+          key TEXT PRIMARY KEY,
+          count INTEGER NOT NULL,
+          reset_at INTEGER NOT NULL
         )`),
       ]);
       schemaInitialized = true;

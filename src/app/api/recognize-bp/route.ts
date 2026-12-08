@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI, Type } from '@google/genai';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCurrentUser } from '@/lib/server/auth';
+import { getD1Database } from '@/lib/server/db';
+import {
+  checkRateLimit,
+  checkSameOrigin,
+  getClientIp,
+  validateImagePayload,
+} from '@/lib/server/security';
 
 async function getGeminiApiKey(): Promise<string> {
   if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10) {
@@ -43,6 +51,27 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
+    if (!checkSameOrigin(request)) {
+      return NextResponse.json({ error: '不允許的跨站請求來源' }, { status: 403 });
+    }
+
+    const db = await getD1Database();
+    const user = db ? await getCurrentUser() : null;
+    const rlKey = user ? `ai_bp:u:${user.id}` : `ai_bp:ip:${getClientIp(request)}`;
+    const rlLimit = user ? 40 : 12; // 登入用戶每小時 40 次；訪客 IP 每小時 12 次
+    const rl = await checkRateLimit(db, rlKey, rlLimit, 60 * 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: 'AI 辨識次數已達本小時上限',
+          detail: user
+            ? `已達每小時 ${rlLimit} 次辨識上限，請約 ${Math.ceil(rl.retryAfterSec / 60)} 分鐘後再試。`
+            : `訪客每小時限用 ${rlLimit} 次 AI 辨識，登入帳號可享更高額度，或請於 ${Math.ceil(rl.retryAfterSec / 60)} 分鐘後再試。`,
+        },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const apiKey = await getGeminiApiKey();
     if (!apiKey) {
       return NextResponse.json(
@@ -55,18 +84,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { imageBase64, mimeType } = body as {
-      imageBase64?: string;
-      mimeType?: string;
+    const body = (await request.json()) as {
+      imageBase64?: unknown;
+      mimeType?: unknown;
     };
-
-    if (!imageBase64 || typeof imageBase64 !== 'string') {
+    const imgCheck = validateImagePayload(body.imageBase64, body.mimeType);
+    if (!imgCheck.ok) {
       return NextResponse.json(
-        { error: '缺少圖片資料', detail: '請重新拍攝或選擇清晰的血壓計螢幕照片。' },
+        { error: '圖片格式或大小不符', detail: imgCheck.error },
         { status: 400 }
       );
     }
+    const imageBase64 = imgCheck.data;
+    const mimeType = imgCheck.mimeType;
 
     const ai = new GoogleGenAI({ apiKey });
 
@@ -190,11 +220,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     console.error('[recognize-bp] error:', err);
-    const message = err instanceof Error ? err.message : '未知錯誤';
     return NextResponse.json(
       {
         error: '血壓計影像辨識失敗',
-        detail: `呼叫 Gemini API 時發生錯誤（${message}），請確認網路與 API Key 設定，或改用手動輸入。`,
+        detail: '呼叫 AI 辨識服務時發生錯誤，請確認網路連線後重試，或改用手動輸入。',
       },
       { status: 500 }
     );

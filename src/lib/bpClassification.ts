@@ -8,9 +8,9 @@ export const AHA_THRESHOLDS: BpThresholds = {
   diaLowMax: 60,
   diaNormalMax: 80,
   diaElevatedMax: 85,
-  pulseGoodMax: 68,
-  pulseNormalMax: 79,
-  pulseHighMax: 80,
+  pulseGoodMax: 70,
+  pulseNormalMax: 85,
+  pulseHighMax: 100,
 };
 
 export const WHO_THRESHOLDS: BpThresholds = {
@@ -21,9 +21,9 @@ export const WHO_THRESHOLDS: BpThresholds = {
   diaLowMax: 60,
   diaNormalMax: 85,
   diaElevatedMax: 90,
-  pulseGoodMax: 68,
-  pulseNormalMax: 80,
-  pulseHighMax: 95,
+  pulseGoodMax: 70,
+  pulseNormalMax: 85,
+  pulseHighMax: 100,
 };
 
 export const TAG_META: Record<BpTag, { label: string; color: string; bg: string }> = {
@@ -186,8 +186,31 @@ export function computePercentages<T extends string>(
   });
   const total = items.length;
   const result = {} as Record<T, number>;
-  keys.forEach((k) => {
-    result[k] = total === 0 ? 0 : Math.floor((counts[k] / total) * 100);
+  if (total === 0) {
+    keys.forEach((k) => {
+      result[k] = 0;
+    });
+    return result;
+  }
+
+  // 最大餘數法（Largest Remainder Method），確保百分比加總恆為 100%
+  const raw = keys.map((k) => {
+    const exact = (counts[k] / total) * 100;
+    const floored = Math.floor(exact);
+    return { key: k, floored, remainder: exact - floored };
+  });
+  let remaining = 100 - raw.reduce((s, r) => s + r.floored, 0);
+  raw
+    .slice()
+    .sort((a, b) => b.remainder - a.remainder)
+    .forEach((entry) => {
+      if (remaining > 0) {
+        entry.floored += 1;
+        remaining -= 1;
+      }
+    });
+  raw.forEach((entry) => {
+    result[entry.key] = entry.floored;
   });
   return result;
 }
@@ -203,7 +226,7 @@ export interface ChartPoint {
 }
 
 /**
- * 依所選區間（近 7 天 / 近 30 天）彙整首頁折線與長條圖資料
+ * 依所選區間（近 7 天 / 近 30 天）彙整首頁折線與長條圖資料（皆採每日平均，與早晚對比及 722 口徑一致）
  */
 export function buildHomeSeries(
   records: BpRecord[],
@@ -213,22 +236,11 @@ export function buildHomeSeries(
     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
   );
 
-  if (range === '7d') {
-    const recent = sorted.slice(-7);
-    return recent.map((r) => ({
-      label: formatWeekdayZh(r.timestamp),
-      sys: r.sys,
-      dia: r.dia,
-      pulse: r.pulse,
-      timestamp: r.timestamp,
-    }));
-  }
-
-  // 30d 模式：取最近 30 天並依日期計算每日平均
+  const days = range === '7d' ? 7 : 30;
   const now = Date.now();
-  const cutoff = now - 30 * 24 * 60 * 60 * 1000;
-  const within30 = sorted.filter((r) => new Date(r.timestamp).getTime() >= cutoff);
-  const source = within30.length > 0 ? within30 : sorted.slice(-30);
+  const cutoff = now - days * 24 * 60 * 60 * 1000;
+  const withinWindow = sorted.filter((r) => new Date(r.timestamp).getTime() >= cutoff);
+  const source = withinWindow.length > 0 ? withinWindow : sorted;
 
   const byDay = new Map<string, BpRecord[]>();
   for (const r of source) {
@@ -238,17 +250,21 @@ export function buildHomeSeries(
     byDay.set(key, list);
   }
 
-  return Array.from(byDay.entries()).map(([dateKey, list]) => {
+  const entries = Array.from(byDay.entries());
+  const sliced = withinWindow.length > 0 ? entries : entries.slice(-days);
+
+  return sliced.map(([dateKey, list]) => {
     const [, m, d] = dateKey.split('-').map(Number);
     const avgSys = Math.round(list.reduce((s, r) => s + r.sys, 0) / list.length);
     const avgDia = Math.round(list.reduce((s, r) => s + r.dia, 0) / list.length);
     const avgPulse = Math.round(list.reduce((s, r) => s + r.pulse, 0) / list.length);
+    const lastTs = list[list.length - 1].timestamp;
     return {
-      label: `${m}/${d}`,
+      label: range === '7d' ? formatWeekdayZh(lastTs) : `${m}/${d}`,
       sys: avgSys,
       dia: avgDia,
       pulse: avgPulse,
-      timestamp: list[list.length - 1].timestamp,
+      timestamp: lastTs,
     };
   });
 }

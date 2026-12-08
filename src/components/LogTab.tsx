@@ -8,6 +8,8 @@ import {
   Heart,
   Layers,
   Plus,
+  Search,
+  X,
 } from 'lucide-react';
 import {
   BP_LEVEL_META,
@@ -27,6 +29,7 @@ interface LogTabProps {
 }
 
 type FilterKey = 'all' | BpLevel | BpTag;
+const PAGE_SIZE = 30;
 
 const FILTERS: Array<{ key: FilterKey; label: string; dotColor?: string }> = [
   { key: 'all', label: '全部' },
@@ -50,31 +53,55 @@ export function LogTab({
   onOpenAdd,
 }: LogTabProps) {
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [showInfo, setShowInfo] = useState(false);
 
   const filtered = useMemo(() => {
     const sorted = [...records].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-    if (filter === 'all') return sorted;
-    if (['low', 'normal', 'elevated', 'high'].includes(filter)) {
-      return sorted.filter(
-        (r) => classifyBpOverall(r.sys, r.dia, thresholds) === filter
-      );
+    let list = sorted;
+    if (filter !== 'all') {
+      if (['low', 'normal', 'elevated', 'high'].includes(filter)) {
+        list = list.filter((r) => classifyBpOverall(r.sys, r.dia, thresholds) === filter);
+      } else {
+        list = list.filter((r) => r.tags.includes(filter as BpTag));
+      }
     }
-    return sorted.filter((r) => r.tags.includes(filter as BpTag));
-  }, [records, filter, thresholds]);
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter((r) => {
+        const dateStr = formatDateKey(new Date(r.timestamp));
+        const bpStr = `${r.sys}/${r.dia}`;
+        const noteStr = (r.note || '').toLowerCase();
+        const tagStr = r.tags.map((t) => TAG_META[t]?.label || '').join(' ');
+        return (
+          dateStr.includes(q) ||
+          bpStr.includes(q) ||
+          noteStr.includes(q) ||
+          tagStr.toLowerCase().includes(q)
+        );
+      });
+    }
+    return list;
+  }, [records, filter, searchQuery, thresholds]);
+
+  const visibleRecords = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
 
   const grouped = useMemo(() => {
     const map = new Map<string, BpRecord[]>();
-    for (const r of filtered) {
+    for (const r of visibleRecords) {
       const key = formatDateKey(new Date(r.timestamp));
       const list = map.get(key) || [];
       list.push(r);
       map.set(key, list);
     }
     return Array.from(map.entries());
-  }, [filtered]);
+  }, [visibleRecords]);
 
   return (
     <div className="page-container">
@@ -105,9 +132,44 @@ export function LogTab({
 
       {showInfo && (
         <div className="inline-tip" style={{ marginBottom: 12 }}>
-          點擊任一筆紀錄即可修改數值、調整情境標籤或刪除紀錄。可使用下方分類膠囊快速篩選晨間、睡前或服藥前後的血壓變化。
+          點擊任一筆紀錄即可修改數值、調整情境標籤或刪除紀錄。可使用下方搜尋列與分類膠囊快速篩選晨間、睡前或服藥前後的血壓變化。
         </div>
       )}
+
+      {/* 搜尋列 */}
+      <div
+        className="auth-input-wrap"
+        style={{ marginBottom: 10, background: 'var(--card-bg, #FFFFFF)' }}
+      >
+        <Search size={15} className="auth-input-icon" />
+        <input
+          type="search"
+          placeholder="搜尋日期（如 2026-04）、數值（120/80）或備註…"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
+          aria-label="搜尋血壓紀錄"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="清除搜尋"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#6B7280',
+              cursor: 'pointer',
+              padding: 4,
+              display: 'inline-flex',
+            }}
+          >
+            <X size={15} />
+          </button>
+        )}
+      </div>
 
       {/* 橫向分類篩選膠囊 */}
       <div className="filter-scroll" role="tablist" aria-label="紀錄分類篩選">
@@ -120,7 +182,10 @@ export function LogTab({
               role="tab"
               aria-selected={active}
               className={`filter-pill ${active ? 'filter-pill-active' : ''}`}
-              onClick={() => setFilter(item.key)}
+              onClick={() => {
+                setFilter(item.key);
+                setVisibleCount(PAGE_SIZE);
+              }}
             >
               {item.key === 'all' ? (
                 <Layers size={14} />
@@ -140,8 +205,12 @@ export function LogTab({
       {grouped.length === 0 ? (
         <div className="empty-state">
           <Inbox size={44} strokeWidth={1.6} />
-          <p className="empty-title">暫無紀錄</p>
-          <p className="empty-sub">點擊右上角「＋」拍照辨識或手動新增第一筆血壓紀錄</p>
+          <p className="empty-title">{searchQuery ? '查無符合條件的紀錄' : '暫無紀錄'}</p>
+          <p className="empty-sub">
+            {searchQuery
+              ? '請嘗試其他關鍵字或清除篩選條件'
+              : '點擊右上角「＋」拍照辨識或手動新增第一筆血壓紀錄'}
+          </p>
         </div>
       ) : (
         <div className="log-groups">
@@ -228,6 +297,16 @@ export function LogTab({
               </div>
             </div>
           ))}
+          {visibleCount < filtered.length && (
+            <button
+              type="button"
+              className="btn-sync-sm"
+              style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
+              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+            >
+              載入更多（尚餘 {filtered.length - visibleCount} 筆）
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -51,6 +51,18 @@ export function MetricBarChart({
   const actualMax = Math.max(yMax, ...data.map((d) => d.value + 12));
   const actualMin = Math.min(yMin, ...data.map((d) => Math.max(0, d.value - 10)));
 
+  const dynamicTicks = [...yTicks];
+  if (dynamicTicks.length >= 2) {
+    const tickStep = dynamicTicks[dynamicTicks.length - 1] - dynamicTicks[dynamicTicks.length - 2];
+    if (tickStep > 0) {
+      let nextTick = dynamicTicks[dynamicTicks.length - 1] + tickStep;
+      while (nextTick <= actualMax && dynamicTicks.length < 10) {
+        dynamicTicks.push(nextTick);
+        nextTick += tickStep;
+      }
+    }
+  }
+
   const getY = (val: number) => {
     const clamped = Math.max(actualMin, Math.min(actualMax, val));
     const ratio = (clamped - actualMin) / (actualMax - actualMin || 1);
@@ -105,7 +117,7 @@ export function MetricBarChart({
         )}
 
         {/* Y 軸刻度與虛線 */}
-        {yTicks.map((tick) => {
+        {dynamicTicks.map((tick) => {
           if (tick < actualMin || tick > actualMax) return null;
           const y = getY(tick);
           return (

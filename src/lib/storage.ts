@@ -3,11 +3,13 @@ import { AppSettings, BpRecord } from './types';
 
 const RECORDS_KEY = 'bp_pwa_records_v1';
 const SETTINGS_KEY = 'bp_pwa_settings_v1';
+const OWNER_KEY = 'bp_pwa_owner_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   thresholds: AHA_THRESHOLDS,
   showSampleWhenEmpty: true,
   skin: 'classic',
+  largeText: false,
 };
 
 /**
@@ -114,6 +116,81 @@ export function saveSettings(settings: AppSettings): void {
   window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+export function loadStorageOwner(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveStorageOwner(userId: string | null): void {
+  if (typeof window === 'undefined') return;
+  if (userId) {
+    window.localStorage.setItem(OWNER_KEY, userId);
+  } else {
+    window.localStorage.removeItem(OWNER_KEY);
+  }
+}
+
+export function clearLocalUserData(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(RECORDS_KEY);
+  window.localStorage.removeItem(OWNER_KEY);
+}
+
+/**
+ * 驗證並清理從 JSON 備份檔還原的血壓紀錄陣列
+ */
+export function sanitizeImportedRecords(raw: unknown): BpRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const validTags = new Set(Object.keys(TAG_META));
+  const out: BpRecord[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const sys = typeof r.sys === 'number' && Number.isFinite(r.sys) ? Math.round(r.sys) : NaN;
+    const dia = typeof r.dia === 'number' && Number.isFinite(r.dia) ? Math.round(r.dia) : NaN;
+    const pulse =
+      typeof r.pulse === 'number' && Number.isFinite(r.pulse) ? Math.round(r.pulse) : NaN;
+    if (
+      Number.isNaN(sys) ||
+      Number.isNaN(dia) ||
+      Number.isNaN(pulse) ||
+      sys < 50 ||
+      sys > 280 ||
+      dia < 30 ||
+      dia > 180 ||
+      sys <= dia ||
+      pulse < 30 ||
+      pulse > 220
+    ) {
+      continue;
+    }
+    const ts = typeof r.timestamp === 'string' ? new Date(r.timestamp) : new Date(NaN);
+    if (Number.isNaN(ts.getTime())) continue;
+    const id =
+      typeof r.id === 'string' && r.id.trim().length > 0
+        ? r.id.trim().slice(0, 100)
+        : `bp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const tags = Array.isArray(r.tags)
+      ? (r.tags.filter((t): t is BpRecord['tags'][number] => typeof t === 'string' && validTags.has(t)))
+      : [];
+    const note =
+      typeof r.note === 'string' && r.note.trim() ? r.note.trim().slice(0, 500) : undefined;
+    const source: 'camera' | 'manual' = r.source === 'camera' ? 'camera' : 'manual';
+    out.push({ id, sys, dia, pulse, timestamp: ts.toISOString(), tags, note, source });
+  }
+  return out;
+}
+
+function escapeCsvCell(value: string): string {
+  // 防止 Excel 公式注入（CSV Injection）
+  const neutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
 export function exportRecordsToCsv(records: BpRecord[]): void {
   const sorted = [...records].sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
@@ -128,11 +205,17 @@ export function exportRecordsToCsv(records: BpRecord[]): void {
       dt.getMinutes()
     ).padStart(2, '0')}`;
     const tagsStr = r.tags.map((t) => TAG_META[t]?.label || t).join(' / ');
-    const noteSafe = (r.note || '').replace(/"/g, '""');
     const sourceStr = r.source === 'camera' ? '拍照辨識' : '手動輸入';
-    return [dateStr, timeStr, r.sys, r.dia, r.pulse, `"${tagsStr}"`, `"${noteSafe}"`, sourceStr].join(
-      ','
-    );
+    return [
+      dateStr,
+      timeStr,
+      r.sys,
+      r.dia,
+      r.pulse,
+      escapeCsvCell(tagsStr),
+      escapeCsvCell(r.note || ''),
+      sourceStr,
+    ].join(',');
   });
 
   // 加入 UTF-8 BOM 以確保 Excel 開啟繁體中文不亂碼

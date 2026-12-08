@@ -5214,3 +5214,48 @@ html[data-skin='rhythm'] body {
   color: var(--primary);
 }
 
+
+/* =====================================================================
+ * 無障礙焦點環、減少動態偏好與長輩大字體模式
+ * ===================================================================== */
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--primary, #3B7A6E);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-font-scale="large"] {
+  font-size: 118%;
+}
+
+html[data-font-scale="large"] .page-title {
+  font-size: 1.85rem;
+}
+
+html[data-font-scale="large"] .card-title {
+  font-size: 1.25rem;
+}
+
+html[data-font-scale="large"] .settings-row-title,
+html[data-font-scale="large"] .log-bp-value {
+  font-size: 1.15rem;
+}
+
+html[data-font-scale="large"] .settings-row-sub,
+html[data-font-scale="large"] .settings-desc,
+html[data-font-scale="large"] .log-meta-row,
+html[data-font-scale="large"] .inline-tip {
+  font-size: 0.95rem;
+  line-height: 1.55;
+}

@@ -11,11 +11,14 @@ import {
 } from '@/lib/types';
 import {
   DEFAULT_SETTINGS,
+  clearLocalUserData,
   getSampleRecords,
   loadRecords,
   loadSettings,
+  loadStorageOwner,
   saveRecords,
   saveSettings,
+  saveStorageOwner,
 } from '@/lib/storage';
 import { CapturedImage } from '@/lib/screenshotExport';
 import { BottomNav } from '@/components/BottomNav';
@@ -38,6 +41,7 @@ const OAUTH_ERROR_MAP: Record<string, string> = {
   invalid_state: '登入驗證已逾時，請重新點擊「使用 Google 帳號繼續」。',
   google_token_failed: 'Google 授權交換失敗，請確認重新導向 URI 與 Client Secret 設定。',
   google_profile_failed: '無法讀取 Google 帳號資訊，請稍後再試。',
+  google_unverified_email: '您的 Google 信箱尚未通過驗證，無法自動連結帳號。',
   google_unknown: 'Google 登入發生錯誤，請稍後再試。',
 };
 
@@ -56,6 +60,7 @@ export default function BpAppPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [skinModalOpen, setSkinModalOpen] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -72,61 +77,89 @@ export default function BpAppPage() {
     document.documentElement.setAttribute('data-skin', activeSkin);
   }, [activeSkin]);
 
+  useEffect(() => {
+    if (settings.largeText) {
+      document.documentElement.setAttribute('data-font-scale', 'large');
+    } else {
+      document.documentElement.removeAttribute('data-font-scale');
+    }
+  }, [settings.largeText]);
+
   /**
-   * 登入後與 Cloudflare D1 雙向合併同步（保留未上傳的本機訪客紀錄）
+   * 登入後與 Cloudflare D1 同步：僅合併「訪客未綁定」或「同一帳號」的本機紀錄，嚴防跨帳號個資汙染
    */
-  const syncWithCloud = useCallback(async (localSnapshot: BpRecord[]) => {
-    setIsSyncing(true);
-    try {
-      const res = await fetch('/api/records');
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        records: BpRecord[];
-        settings: AppSettings | null;
-      };
+  const syncWithCloud = useCallback(
+    async (localSnapshot: BpRecord[], targetUserId?: string) => {
+      setIsSyncing(true);
+      setSyncError(null);
+      try {
+        const res = await fetch('/api/records');
+        if (!res.ok) {
+          setSyncError('雲端同步暫時失敗，目前顯示本機資料');
+          return;
+        }
+        const data = (await res.json()) as {
+          records: BpRecord[];
+          settings: AppSettings | null;
+        };
 
-      const cloudMap = new Map<string, BpRecord>();
-      for (const r of data.records || []) {
-        cloudMap.set(r.id, r);
-      }
-
-      // 找出僅存在本機、尚未上傳雲端的紀錄並自動上傳
-      const missingInCloud = localSnapshot.filter((r) => !cloudMap.has(r.id));
-      if (missingInCloud.length > 0) {
-        await fetch('/api/records', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ records: missingInCloud }),
-        });
-        for (const r of missingInCloud) {
+        const cloudMap = new Map<string, BpRecord>();
+        for (const r of data.records || []) {
           cloudMap.set(r.id, r);
         }
-      }
 
-      const merged = Array.from(cloudMap.values()).sort(
-        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
-      setRecords(merged);
-      saveRecords(merged);
+        const storageOwner = loadStorageOwner();
+        const canMergeLocal =
+          !storageOwner || (targetUserId && storageOwner === targetUserId);
 
-      if (data.settings) {
-        const mergedSettings: AppSettings = {
-          ...DEFAULT_SETTINGS,
-          ...data.settings,
-          thresholds: {
-            ...DEFAULT_SETTINGS.thresholds,
-            ...(data.settings.thresholds || {}),
-          },
-        };
-        setSettings(mergedSettings);
-        saveSettings(mergedSettings);
+        if (canMergeLocal) {
+          // 僅將本機訪客或同帳號尚未上傳的紀錄補傳至雲端
+          const missingInCloud = localSnapshot.filter((r) => !cloudMap.has(r.id));
+          if (missingInCloud.length > 0) {
+            const upRes = await fetch('/api/records', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ records: missingInCloud }),
+            });
+            if (upRes.ok) {
+              for (const r of missingInCloud) {
+                cloudMap.set(r.id, r);
+              }
+            } else {
+              setSyncError('部分本機紀錄未能上傳至雲端，請稍後點擊「立即同步」');
+            }
+          }
+        }
+
+        const merged = Array.from(cloudMap.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+        setRecords(merged);
+        saveRecords(merged);
+        if (targetUserId) {
+          saveStorageOwner(targetUserId);
+        }
+
+        if (data.settings) {
+          const mergedSettings: AppSettings = {
+            ...DEFAULT_SETTINGS,
+            ...data.settings,
+            thresholds: {
+              ...DEFAULT_SETTINGS.thresholds,
+              ...(data.settings.thresholds || {}),
+            },
+          };
+          setSettings(mergedSettings);
+          saveSettings(mergedSettings);
+        }
+      } catch {
+        setSyncError('目前離線或無法連線雲端，變更已暫存本機');
+      } finally {
+        setIsSyncing(false);
       }
-    } catch {
-      // 離線時維持本機資料
-    } finally {
-      setIsSyncing(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   // 初始化載入本地儲存資料、檢查登入狀態並註冊 PWA Service Worker
   useEffect(() => {
@@ -161,7 +194,7 @@ export default function BpAppPage() {
         if (data.authReady) setAuthReady(data.authReady);
         if (data.user) {
           setUser(data.user);
-          syncWithCloud(localRecs);
+          syncWithCloud(localRecs, data.user.id);
         }
       })
       .catch(() => {});
@@ -199,7 +232,12 @@ export default function BpAppPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ record: savedRecord }),
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (!res.ok) setSyncError('此筆紀錄尚未成功同步至雲端，請稍後點擊「立即同步」');
+          else setSyncError(null);
+        })
+        .catch(() => setSyncError('目前離線，此筆紀錄已暫存於本機'));
     }
   };
 
@@ -223,7 +261,12 @@ export default function BpAppPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ records: newRecords }),
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (!res.ok) setSyncError('批次紀錄尚未完全同步至雲端，請點擊「立即同步」');
+          else setSyncError(null);
+        })
+        .catch(() => setSyncError('目前離線，批次紀錄已暫存於本機'));
     }
   };
 
@@ -237,7 +280,11 @@ export default function BpAppPage() {
     if (user) {
       fetch(`/api/records?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (!res.ok) setSyncError('雲端刪除失敗，請確認連線狀態');
+        })
+        .catch(() => setSyncError('目前離線，雲端尚未同步刪除'));
     }
   };
 
@@ -264,7 +311,11 @@ export default function BpAppPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ records: imported }),
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (!res.ok) setSyncError('還原的紀錄尚未同步至雲端');
+        })
+        .catch(() => setSyncError('目前離線，還原紀錄已暫存於本機'));
     }
 
     if (importedSettings) {
@@ -280,23 +331,43 @@ export default function BpAppPage() {
     }
   };
 
+  const handleClearLocalOnly = () => {
+    setRecords([]);
+    clearLocalUserData();
+  };
+
   const handleClearAllRecords = () => {
     setRecords([]);
     saveRecords([]);
     if (user) {
-      fetch('/api/records?all=true', { method: 'DELETE' }).catch(() => {});
+      fetch('/api/records?all=true', { method: 'DELETE' })
+        .then((res) => {
+          if (!res.ok) setSyncError('雲端清空失敗，請稍後重試');
+        })
+        .catch(() => setSyncError('目前離線，無法清除雲端紀錄'));
     }
   };
 
   const handleAuthSuccess = (loggedInUser: ClientAuthUser) => {
     setUser(loggedInUser);
     setAuthErrorMsg(null);
-    syncWithCloud(records);
+    syncWithCloud(records, loggedInUser.id);
   };
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
+    setSyncError(null);
+    // 登出即清除本機快取與擁有者標記，避免共用裝置的下一位使用者看到或誤併前一位使用者的健康紀錄
+    setRecords([]);
+    clearLocalUserData();
+  };
+
+  const handleAccountDeletedOrRevoked = () => {
+    setUser(null);
+    setSyncError(null);
+    setRecords([]);
+    clearLocalUserData();
   };
 
   const openNewRecordModal = () => {
@@ -325,6 +396,41 @@ export default function BpAppPage() {
     <div className="app-viewport" data-skin={activeSkin}>
       <main className="app-shell">
         <AppSkinBackground skin={activeSkin} />
+
+        {syncError && (
+          <div
+            role="status"
+            data-html2canvas-ignore="true"
+            style={{
+              margin: '8px 16px 0',
+              padding: '8px 12px',
+              borderRadius: 10,
+              background: '#FEF3C7',
+              color: '#92400E',
+              fontSize: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>{syncError}</span>
+            <button
+              type="button"
+              onClick={() => setSyncError(null)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#92400E',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+              aria-label="關閉同步提醒"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {activeTab === 'home' && (
           <HomeTab
@@ -381,7 +487,9 @@ export default function BpAppPage() {
               setAuthModalOpen(true);
             }}
             onLogout={handleLogout}
-            onManualSync={() => syncWithCloud(records)}
+            onUserUpdated={(updatedUser) => setUser(updatedUser)}
+            onAccountCleared={handleAccountDeletedOrRevoked}
+            onManualSync={() => syncWithCloud(records, user?.id)}
             onUpdateSettings={handleUpdateSettings}
             onImportRecords={handleImportRecords}
             onOpenTableImport={(tab) => {
@@ -389,6 +497,7 @@ export default function BpAppPage() {
               setTableImportOpen(true);
             }}
             onOpenLandscapeExport={openLandscapeExport}
+            onClearLocalOnly={handleClearLocalOnly}
             onClearAllRecords={handleClearAllRecords}
           />
         )}
@@ -432,16 +541,18 @@ export default function BpAppPage() {
         />
       )}
 
-      <AuthModal
-        isOpen={authModalOpen}
-        authReady={authReady}
-        initialError={authErrorMsg}
-        onClose={() => {
-          setAuthModalOpen(false);
-          setAuthErrorMsg(null);
-        }}
-        onAuthSuccess={handleAuthSuccess}
-      />
+      {authModalOpen && (
+        <AuthModal
+          isOpen={authModalOpen}
+          authReady={authReady}
+          initialError={authErrorMsg}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthErrorMsg(null);
+          }}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      )}
 
       <SkinPickerModal
         isOpen={skinModalOpen}

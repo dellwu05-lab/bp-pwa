@@ -56,6 +56,7 @@ export interface AppSettings {
   thresholds: BpThresholds;
   showSampleWhenEmpty: boolean;
   skin: SkinId;
+  largeText?: boolean;
 }
 
 export interface RecognizeBpResult {
@@ -98,6 +99,7 @@ export interface ClientAuthUser {
   name: string;
   avatarUrl: string | null;
   provider: 'google' | 'email';
+  hasPassword?: boolean;
 }
 
 export interface AuthReadyStatus {

@@ -3,7 +3,9 @@ import { D1DatabaseLike, getD1Database } from './db';
 
 export const SESSION_COOKIE_NAME = 'bp_session';
 export const OAUTH_STATE_COOKIE_NAME = 'bp_google_state';
+export const OAUTH_VERIFIER_COOKIE_NAME = 'bp_google_verifier';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 天
+export const MAX_PASSWORD_LENGTH = 128;
 
 export interface AuthUser {
   id: string;
@@ -11,12 +13,21 @@ export interface AuthUser {
   name: string;
   avatarUrl: string | null;
   provider: 'google' | 'email';
+  hasPassword?: boolean;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function hexToBytes(hex: string): Uint8Array {
@@ -33,6 +44,18 @@ export function generateRandomToken(byteLength = 32): string {
   return bytesToHex(bytes);
 }
 
+export function generatePkceVerifier(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return bytesToBase64Url(bytes);
+}
+
+export async function sha256Base64Url(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
 export async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input);
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -43,6 +66,9 @@ export async function sha256Hex(input: string): Promise<string> {
  * 使用 Web Crypto PBKDF2-SHA256 雜湊密碼（完全相容 Cloudflare Workers）
  */
 export async function hashPassword(password: string): Promise<string> {
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    throw new Error('Password exceeds maximum length');
+  }
   const salt = new Uint8Array(16);
   crypto.getRandomValues(salt);
   const keyMaterial = await crypto.subtle.importKey(
@@ -66,6 +92,7 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (!password || password.length > MAX_PASSWORD_LENGTH) return false;
   const parts = stored.split('$');
   if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
   const salt = hexToBytes(parts[1]);
@@ -108,14 +135,26 @@ export async function createSessionForUser(
   const now = new Date();
   const expires = new Date(now.getTime() + SESSION_TTL_MS);
 
-  await db
-    .prepare(
-      `INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`
-    )
-    .bind(tokenHash, userId, expires.toISOString(), now.toISOString())
-    .run();
+  // 順手清理該帳號已過期的 Session，避免資料表無限膨脹
+  await db.batch([
+    db
+      .prepare(`DELETE FROM sessions WHERE user_id = ? AND expires_at < ?`)
+      .bind(userId, now.toISOString()),
+    db
+      .prepare(
+        `INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`
+      )
+      .bind(tokenHash, userId, expires.toISOString(), now.toISOString()),
+  ]);
 
   return rawToken;
+}
+
+export async function revokeAllSessionsForUser(
+  db: D1DatabaseLike,
+  userId: string
+): Promise<void> {
+  await db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(userId).run();
 }
 
 export function buildSessionCookieOptions(maxAgeSec = 30 * 24 * 60 * 60) {
@@ -139,7 +178,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const tokenHash = await sha256Hex(rawToken);
   const row = await db
     .prepare(
-      `SELECT u.id, u.email, u.name, u.avatar_url, u.google_sub, s.expires_at
+      `SELECT u.id, u.email, u.name, u.avatar_url, u.google_sub, u.password_hash, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`
@@ -151,6 +190,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       name: string;
       avatar_url: string | null;
       google_sub: string | null;
+      password_hash: string | null;
       expires_at: string;
     }>();
 
@@ -166,5 +206,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     name: row.name,
     avatarUrl: row.avatar_url,
     provider: row.google_sub ? 'google' : 'email',
+    hasPassword: Boolean(row.password_hash),
   };
 }

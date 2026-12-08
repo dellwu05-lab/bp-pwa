@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI, Type } from '@google/genai';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { getCurrentUser } from '@/lib/server/auth';
+import { getD1Database } from '@/lib/server/db';
+import {
+  checkRateLimit,
+  checkSameOrigin,
+  getClientIp,
+  validateImagePayload,
+  validateTableTextPayload,
+} from '@/lib/server/security';
 
 async function getGeminiApiKey(): Promise<string> {
   if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10) {
@@ -28,6 +37,27 @@ const PREFERRED_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
  */
 export async function POST(request: NextRequest) {
   try {
+    if (!checkSameOrigin(request)) {
+      return NextResponse.json({ error: '不允許的跨站請求來源' }, { status: 403 });
+    }
+
+    const db = await getD1Database();
+    const user = db ? await getCurrentUser() : null;
+    const rlKey = user ? `ai_table:u:${user.id}` : `ai_table:ip:${getClientIp(request)}`;
+    const rlLimit = user ? 25 : 8;
+    const rl = await checkRateLimit(db, rlKey, rlLimit, 60 * 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: '表格 AI 辨識次數已達本小時上限',
+          detail: user
+            ? `已達每小時 ${rlLimit} 次表格辨識上限，請約 ${Math.ceil(rl.retryAfterSec / 60)} 分鐘後再試。`
+            : `訪客每小時限用 ${rlLimit} 次表格辨識，登入帳號可享更高額度，或請於 ${Math.ceil(rl.retryAfterSec / 60)} 分鐘後再試。`,
+        },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const apiKey = await getGeminiApiKey();
     if (!apiKey) {
       return NextResponse.json(
@@ -41,10 +71,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json()) as {
-      imageBase64?: string;
-      mimeType?: string;
-      tableText?: string;
-      defaultYear?: number;
+      imageBase64?: unknown;
+      mimeType?: unknown;
+      tableText?: unknown;
+      defaultYear?: unknown;
     };
 
     const defaultYear =
@@ -52,8 +82,29 @@ export async function POST(request: NextRequest) {
         ? body.defaultYear
         : new Date().getFullYear();
 
-    const hasImage = typeof body.imageBase64 === 'string' && body.imageBase64.length > 50;
-    const hasText = typeof body.tableText === 'string' && body.tableText.trim().length > 10;
+    const imgCheck =
+      body.imageBase64 !== undefined
+        ? validateImagePayload(body.imageBase64, body.mimeType)
+        : null;
+    const textCheck =
+      !imgCheck && body.tableText !== undefined
+        ? validateTableTextPayload(body.tableText)
+        : null;
+
+    if (imgCheck && !imgCheck.ok) {
+      return NextResponse.json(
+        { error: '表格圖片格式或大小不符', detail: imgCheck.error },
+        { status: 400 }
+      );
+    }
+    if (textCheck && !textCheck.ok) {
+      return NextResponse.json(
+        { error: '表格文字格式不符', detail: textCheck.error },
+        { status: 400 }
+      );
+    }
+    const hasImage = Boolean(imgCheck && imgCheck.ok);
+    const hasText = Boolean(textCheck && textCheck.ok);
 
     if (!hasImage && !hasText) {
       return NextResponse.json(
@@ -82,16 +133,16 @@ export async function POST(request: NextRequest) {
       | { inlineData: { mimeType: string; data: string } }
     > = [{ text: prompt }];
 
-    if (hasImage) {
+    if (imgCheck && imgCheck.ok) {
       parts.push({
         inlineData: {
-          mimeType: body.mimeType || 'image/jpeg',
-          data: body.imageBase64!,
+          mimeType: imgCheck.mimeType,
+          data: imgCheck.data,
         },
       });
-    } else if (hasText) {
+    } else if (textCheck && textCheck.ok) {
       parts.push({
-        text: `以下是試算表原始文字內容（以 Tab 分隔欄位）：\n\n${body.tableText!.slice(0, 14000)}`,
+        text: `以下是試算表原始文字內容（以 Tab 分隔欄位）：\n\n${textCheck.text.slice(0, 14000)}`,
       });
     }
 
@@ -233,11 +284,10 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     console.error('[recognize-bp-table] error:', err);
-    const message = err instanceof Error ? err.message : '未知錯誤';
     return NextResponse.json(
       {
         error: '紀錄表辨識失敗',
-        detail: `呼叫 Gemini AI 解析表格時發生錯誤（${message}），請確認圖片清晰度或稍後再試。`,
+        detail: '呼叫 AI 解析表格時發生錯誤，請確認圖片清晰度或稍後再試。',
       },
       { status: 500 }
     );
