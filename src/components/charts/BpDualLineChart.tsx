@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ChartPoint } from '@/lib/bpClassification';
 import { SkinId } from '@/lib/types';
 
@@ -100,6 +100,9 @@ export function BpDualLineChart({
   diaLowMax,
   skin = 'classic',
 }: BpDualLineChartProps) {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activePoint =
+    selectedIndex !== null && selectedIndex < points.length ? points[selectedIndex] : null;
   const width = 340;
   const height = 186;
   const padLeft = 34;
@@ -652,15 +655,65 @@ export function BpDualLineChart({
                   y={height - 7}
                   textAnchor="middle"
                   fontSize={dense ? '9.5' : '10.5'}
+                  fontWeight={selectedIndex === i ? '700' : '400'}
                   fill={palette.text}
                 >
                   {p.label}
                 </text>
               )}
+
+              {/* 手機友善加寬觸控熱區，點擊可檢視該日確切血壓與心率 */}
+              <rect
+                x={cx - 12}
+                y={padTop}
+                width={24}
+                height={plotH}
+                fill="transparent"
+                style={{ cursor: 'pointer' }}
+                onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
+              />
             </g>
           );
         })}
       </svg>
+
+      {activePoint && (
+        <div
+          data-html2canvas-ignore="true"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '6px 10px',
+            marginBottom: 6,
+            borderRadius: 10,
+            background: 'rgba(59, 122, 110, 0.08)',
+            fontSize: 12.5,
+            color: 'var(--text-primary, #111827)',
+          }}
+        >
+          <span>
+            <strong>{activePoint.label}</strong>：收縮壓{' '}
+            <strong style={{ color: palette.sys }}>{activePoint.sys}</strong> / 舒張壓{' '}
+            <strong style={{ color: palette.dia }}>{activePoint.dia}</strong> mmHg · 心率{' '}
+            <strong>{activePoint.pulse}</strong> bpm
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedIndex(null)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#6B7280',
+              cursor: 'pointer',
+              fontSize: 12,
+            }}
+            aria-label="關閉折線數值提示"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* 圖例 */}
       <div className="dual-legend">
