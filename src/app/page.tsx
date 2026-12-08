@@ -13,7 +13,12 @@ import {
   DEFAULT_PROFILES,
   DEFAULT_SETTINGS,
   clearLocalUserData,
+  dequeuePendingDeletes,
+  dequeuePendingUpserts,
+  enqueuePendingDelete,
+  enqueuePendingUpserts,
   getSampleRecords,
+  loadPendingSyncQueue,
   loadRecords,
   loadSettings,
   loadStorageOwner,
@@ -62,7 +67,9 @@ export default function BpAppPage() {
   const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [isOffline, setIsOffline] = useState(false);
+  const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [skinModalOpen, setSkinModalOpen] = useState(false);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -80,6 +87,11 @@ export default function BpAppPage() {
     ? settings.activeProfileId!
     : profiles[0].id;
 
+  const refreshPendingCount = useCallback(() => {
+    const q = loadPendingSyncQueue();
+    setPendingSyncCount(q.upserts.length + q.deletes.length);
+  }, []);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-skin', activeSkin);
   }, [activeSkin]);
@@ -93,13 +105,58 @@ export default function BpAppPage() {
   }, [settings.largeText]);
 
   /**
-   * 登入後與 Cloudflare D1 同步：僅合併「訪客未綁定」或「同一帳號」的本機紀錄，嚴防跨帳號個資汙染
+   * 可靠雲端同步引擎：
+   * 1. 先重放離線待刪除佇列（pendingDeletes）至 D1
+   * 2. 再重放離線待上傳佇列（pendingUpserts）或尚未綁定帳號的訪客紀錄
+   * 3. 最後以雲端為權威來源刷新本機，絕不將他機已刪除的紀錄「復活」
    */
   const syncWithCloud = useCallback(
     async (localSnapshot: BpRecord[], targetUserId?: string) => {
       setIsSyncing(true);
       setSyncError(null);
       try {
+        const storageOwner = loadStorageOwner();
+        const isGuestLocal = !storageOwner;
+        const isSameOwner = Boolean(targetUserId && storageOwner === targetUserId);
+        const queue = loadPendingSyncQueue();
+
+        // 1. 重放離線刪除佇列
+        if (isSameOwner && queue.deletes.length > 0) {
+          const deletedOk: string[] = [];
+          for (const delId of queue.deletes) {
+            const delRes = await fetch(`/api/records?id=${encodeURIComponent(delId)}`, {
+              method: 'DELETE',
+            });
+            if (delRes.ok) deletedOk.push(delId);
+          }
+          if (deletedOk.length > 0) dequeuePendingDeletes(deletedOk);
+        }
+
+        // 2. 重放離線新增／修改佇列，或合併首次登入前的訪客紀錄
+        const localById = new Map(localSnapshot.map((r) => [r.id, r]));
+        let toUpload: BpRecord[] = [];
+        if (isGuestLocal) {
+          toUpload = localSnapshot;
+        } else if (isSameOwner && queue.upserts.length > 0) {
+          toUpload = queue.upserts
+            .map((id) => localById.get(id))
+            .filter((r): r is BpRecord => Boolean(r));
+        }
+
+        if (toUpload.length > 0) {
+          const upRes = await fetch('/api/records', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ records: toUpload }),
+          });
+          if (upRes.ok) {
+            dequeuePendingUpserts(toUpload.map((r) => r.id));
+          } else {
+            setSyncError('部分本機紀錄未能上傳至雲端，請稍後點擊「立即同步」');
+          }
+        }
+
+        // 3. 讀取雲端最新權威清單（不再盲目把本機殘留舊紀錄重新寫回雲端）
         const res = await fetch('/api/records');
         if (!res.ok) {
           setSyncError('雲端同步暫時失敗，目前顯示本機資料');
@@ -110,32 +167,18 @@ export default function BpAppPage() {
           settings: AppSettings | null;
         };
 
+        const remainingQueue = loadPendingSyncQueue();
+        const stillPendingDelete = new Set(remainingQueue.deletes);
         const cloudMap = new Map<string, BpRecord>();
         for (const r of data.records || []) {
-          cloudMap.set(r.id, r);
-        }
-
-        const storageOwner = loadStorageOwner();
-        const canMergeLocal =
-          !storageOwner || (targetUserId && storageOwner === targetUserId);
-
-        if (canMergeLocal) {
-          // 僅將本機訪客或同帳號尚未上傳的紀錄補傳至雲端
-          const missingInCloud = localSnapshot.filter((r) => !cloudMap.has(r.id));
-          if (missingInCloud.length > 0) {
-            const upRes = await fetch('/api/records', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ records: missingInCloud }),
-            });
-            if (upRes.ok) {
-              for (const r of missingInCloud) {
-                cloudMap.set(r.id, r);
-              }
-            } else {
-              setSyncError('部分本機紀錄未能上傳至雲端，請稍後點擊「立即同步」');
-            }
+          if (!stillPendingDelete.has(r.id)) {
+            cloudMap.set(r.id, r);
           }
+        }
+        // 保留尚未成功上傳的本機 pending upserts
+        for (const pendingId of remainingQueue.upserts) {
+          const rec = localById.get(pendingId);
+          if (rec) cloudMap.set(rec.id, rec);
         }
 
         const merged = Array.from(cloudMap.values()).sort(
@@ -162,13 +205,14 @@ export default function BpAppPage() {
       } catch {
         setSyncError('目前離線或無法連線雲端，變更已暫存本機');
       } finally {
+        refreshPendingCount();
         setIsSyncing(false);
       }
     },
-    []
+    [refreshPendingCount]
   );
 
-  // 初始化載入本地儲存資料、檢查登入狀態並註冊 PWA Service Worker
+  // 初始化載入本地儲存資料、檢查登入狀態並註冊 PWA Service Worker（含版本更新偵測）
   useEffect(() => {
     const localRecs = loadRecords();
     const localSets = loadSettings();
@@ -177,6 +221,7 @@ export default function BpAppPage() {
       setRecords(localRecs);
       setSettings(localSets);
       setSampleRecords(getSampleRecords());
+      refreshPendingCount();
       setHydrated(true);
     });
 
@@ -207,9 +252,25 @@ export default function BpAppPage() {
       .catch(() => {});
 
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (
+                installing.state === 'installed' &&
+                navigator.serviceWorker.controller
+              ) {
+                setSwUpdateReady(true);
+              }
+            });
+          });
+        })
+        .catch(() => {});
     }
-  }, [syncWithCloud]);
+  }, [syncWithCloud, refreshPendingCount]);
 
   // 監聽網路離線／恢復上線狀態，恢復連線時自動觸發雲端同步
   useEffect(() => {
@@ -259,16 +320,26 @@ export default function BpAppPage() {
     });
 
     if (user) {
+      enqueuePendingUpserts([savedRecord.id]);
+      refreshPendingCount();
       fetch('/api/records', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ record: savedRecord }),
       })
         .then((res) => {
-          if (!res.ok) setSyncError('此筆紀錄尚未成功同步至雲端，請稍後點擊「立即同步」');
-          else setSyncError(null);
+          if (res.ok) {
+            dequeuePendingUpserts([savedRecord.id]);
+            setSyncError(null);
+          } else {
+            setSyncError('此筆紀錄尚未成功同步至雲端，已排入待同步佇列');
+          }
+          refreshPendingCount();
         })
-        .catch(() => setSyncError('目前離線，此筆紀錄已暫存於本機'));
+        .catch(() => {
+          setSyncError('目前離線，此筆紀錄已排入待同步佇列');
+          refreshPendingCount();
+        });
     }
   };
 
@@ -289,16 +360,27 @@ export default function BpAppPage() {
     });
 
     if (user && newRecords.length > 0) {
+      const ids = newRecords.map((r) => r.id);
+      enqueuePendingUpserts(ids);
+      refreshPendingCount();
       fetch('/api/records', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ records: newRecords }),
       })
         .then((res) => {
-          if (!res.ok) setSyncError('批次紀錄尚未完全同步至雲端，請點擊「立即同步」');
-          else setSyncError(null);
+          if (res.ok) {
+            dequeuePendingUpserts(ids);
+            setSyncError(null);
+          } else {
+            setSyncError('批次紀錄尚未完全同步至雲端，已排入待同步佇列');
+          }
+          refreshPendingCount();
         })
-        .catch(() => setSyncError('目前離線，批次紀錄已暫存於本機'));
+        .catch(() => {
+          setSyncError('目前離線，批次紀錄已排入待同步佇列');
+          refreshPendingCount();
+        });
     }
   };
 
@@ -310,13 +392,23 @@ export default function BpAppPage() {
     });
 
     if (user) {
+      enqueuePendingDelete(id);
+      refreshPendingCount();
       fetch(`/api/records?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       })
         .then((res) => {
-          if (!res.ok) setSyncError('雲端刪除失敗，請確認連線狀態');
+          if (res.ok) {
+            dequeuePendingDeletes([id]);
+          } else {
+            setSyncError('雲端刪除失敗，將於下次同步自動重試');
+          }
+          refreshPendingCount();
         })
-        .catch(() => setSyncError('目前離線，雲端尚未同步刪除'));
+        .catch(() => {
+          setSyncError('目前離線，刪除操作將於恢復連線後自動同步');
+          refreshPendingCount();
+        });
     }
   };
 
@@ -428,6 +520,81 @@ export default function BpAppPage() {
     <div className="app-viewport" data-skin={activeSkin}>
       <main className="app-shell">
         <AppSkinBackground skin={activeSkin} />
+
+        {swUpdateReady && (
+          <div
+            role="status"
+            data-html2canvas-ignore="true"
+            style={{
+              margin: '8px 16px 0',
+              padding: '8px 12px',
+              borderRadius: 10,
+              background: '#ECFDF5',
+              color: '#065F46',
+              border: '1px solid #A7F3D0',
+              fontSize: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>偵測到新版血壓隨手記，建議立即更新</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{
+                background: '#059669',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 8,
+                padding: '4px 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              立即更新
+            </button>
+          </div>
+        )}
+
+        {user && !isOffline && pendingSyncCount > 0 && !isSyncing && (
+          <div
+            role="status"
+            data-html2canvas-ignore="true"
+            style={{
+              margin: '8px 16px 0',
+              padding: '7px 12px',
+              borderRadius: 10,
+              background: '#FFFBEB',
+              color: '#92400E',
+              fontSize: 12,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>尚有 {pendingSyncCount} 筆變更待同步至雲端</span>
+            <button
+              type="button"
+              onClick={() => syncWithCloud(records, user.id)}
+              style={{
+                background: '#D97706',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 8,
+                padding: '3px 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              立即同步
+            </button>
+          </div>
+        )}
 
         {isOffline && (
           <div

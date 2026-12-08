@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Info,
   Inbox,
@@ -29,7 +29,15 @@ interface LogTabProps {
 }
 
 type FilterKey = 'all' | BpLevel | BpTag;
+type DateRangeKey = 'all' | '7d' | '30d' | '90d';
 const PAGE_SIZE = 30;
+
+const DATE_RANGES: Array<{ key: DateRangeKey; label: string; days?: number }> = [
+  { key: 'all', label: '全部時間' },
+  { key: '7d', label: '近 7 天', days: 7 },
+  { key: '30d', label: '近 30 天', days: 30 },
+  { key: '90d', label: '近 90 天', days: 90 },
+];
 
 const FILTERS: Array<{ key: FilterKey; label: string; dotColor?: string }> = [
   { key: 'all', label: '全部' },
@@ -53,15 +61,28 @@ export function LogTab({
   onOpenAdd,
 }: LogTabProps) {
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [dateRange, setDateRange] = useState<DateRangeKey>('all');
+  const [nowMs, setNowMs] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [showInfo, setShowInfo] = useState(false);
+
+  useEffect(() => {
+    queueMicrotask(() => setNowMs(Date.now()));
+  }, []);
 
   const filtered = useMemo(() => {
     const sorted = [...records].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
     let list = sorted;
+    if (dateRange !== 'all' && nowMs > 0) {
+      const rangeMeta = DATE_RANGES.find((d) => d.key === dateRange);
+      if (rangeMeta?.days) {
+        const cutoff = nowMs - rangeMeta.days * 24 * 60 * 60 * 1000;
+        list = list.filter((r) => new Date(r.timestamp).getTime() >= cutoff);
+      }
+    }
     if (filter !== 'all') {
       if (['low', 'normal', 'elevated', 'high'].includes(filter)) {
         list = list.filter((r) => classifyBpOverall(r.sys, r.dia, thresholds) === filter);
@@ -85,7 +106,16 @@ export function LogTab({
       });
     }
     return list;
-  }, [records, filter, searchQuery, thresholds]);
+  }, [records, dateRange, nowMs, filter, searchQuery, thresholds]);
+
+  const filteredAvg = useMemo(() => {
+    if (filtered.length === 0) return null;
+    return {
+      sys: Math.round(filtered.reduce((s, r) => s + r.sys, 0) / filtered.length),
+      dia: Math.round(filtered.reduce((s, r) => s + r.dia, 0) / filtered.length),
+      pulse: Math.round(filtered.reduce((s, r) => s + r.pulse, 0) / filtered.length),
+    };
+  }, [filtered]);
 
   const visibleRecords = useMemo(
     () => filtered.slice(0, visibleCount),
@@ -132,14 +162,14 @@ export function LogTab({
 
       {showInfo && (
         <div className="inline-tip" style={{ marginBottom: 12 }}>
-          點擊任一筆紀錄即可修改數值、調整情境標籤或刪除紀錄。可使用下方搜尋列與分類膠囊快速篩選晨間、睡前或服藥前後的血壓變化。
+          點擊任一筆紀錄即可修改數值、調整情境標籤或刪除紀錄。可使用下方搜尋列、時間區間與分類膠囊快速篩選並即時計算區間平均血壓。
         </div>
       )}
 
       {/* 搜尋列 */}
       <div
         className="auth-input-wrap"
-        style={{ marginBottom: 10, background: 'var(--card-bg, #FFFFFF)' }}
+        style={{ marginBottom: 8, background: 'var(--card-bg, #FFFFFF)' }}
       >
         <Search size={15} className="auth-input-icon" />
         <input
@@ -171,6 +201,41 @@ export function LogTab({
         )}
       </div>
 
+      {/* 日期區間快速篩選 */}
+      <div
+        style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}
+        role="tablist"
+        aria-label="日期區間篩選"
+      >
+        {DATE_RANGES.map((dr) => {
+          const active = dateRange === dr.key;
+          return (
+            <button
+              key={dr.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setDateRange(dr.key);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              style={{
+                padding: '4px 10px',
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: active ? 700 : 500,
+                border: active ? '1px solid var(--primary, #3B7A6E)' : '1px solid #D1D5DB',
+                background: active ? 'var(--primary, #3B7A6E)' : 'var(--card-bg, #FFFFFF)',
+                color: active ? '#FFFFFF' : 'var(--text-secondary, #4B5563)',
+                cursor: 'pointer',
+              }}
+            >
+              {dr.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* 橫向分類篩選膠囊 */}
       <div className="filter-scroll" role="tablist" aria-label="紀錄分類篩選">
         {FILTERS.map((item) => {
@@ -200,6 +265,28 @@ export function LogTab({
           );
         })}
       </div>
+
+      {/* 篩選結果即時均值摘要列 */}
+      {filteredAvg && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '8px 12px',
+            marginBottom: 12,
+            borderRadius: 12,
+            background: 'rgba(59, 122, 110, 0.08)',
+            fontSize: 12.5,
+            color: 'var(--text-primary, #1F2937)',
+          }}
+        >
+          <span>篩選區間平均（{filtered.length} 筆）</span>
+          <strong>
+            {filteredAvg.sys} / {filteredAvg.dia} mmHg · ♥ {filteredAvg.pulse}
+          </strong>
+        </div>
+      )}
 
       {/* 歷史紀錄列表或空狀態 */}
       {grouped.length === 0 ? (

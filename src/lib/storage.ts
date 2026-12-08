@@ -1,9 +1,11 @@
-import { AHA_THRESHOLDS, TAG_META } from './bpClassification';
-import { AppSettings, BpRecord } from './types';
+import { AHA_THRESHOLDS, TAG_META } from './bpClassification.ts';
+import type { AppSettings, BpRecord } from './types';
 
 const RECORDS_KEY = 'bp_pwa_records_v1';
 const SETTINGS_KEY = 'bp_pwa_settings_v1';
 const OWNER_KEY = 'bp_pwa_owner_v1';
+const PENDING_UPSERTS_KEY = 'bp_pwa_pending_upserts_v1';
+const PENDING_DELETES_KEY = 'bp_pwa_pending_deletes_v1';
 
 export const DEFAULT_PROFILES = [
   { id: 'default', name: '本人', color: '#3B7A6E' },
@@ -140,10 +142,76 @@ export function saveStorageOwner(userId: string | null): void {
   }
 }
 
+function readIdList(key: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIdList(key: string, ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  if (ids.length === 0) {
+    window.localStorage.removeItem(key);
+  } else {
+    window.localStorage.setItem(key, JSON.stringify(ids));
+  }
+}
+
+export function loadPendingSyncQueue(): { upserts: string[]; deletes: string[] } {
+  return {
+    upserts: readIdList(PENDING_UPSERTS_KEY),
+    deletes: readIdList(PENDING_DELETES_KEY),
+  };
+}
+
+export function enqueuePendingUpserts(ids: string[]): void {
+  if (ids.length === 0) return;
+  const set = new Set(readIdList(PENDING_UPSERTS_KEY));
+  const delSet = new Set(readIdList(PENDING_DELETES_KEY));
+  for (const id of ids) {
+    set.add(id);
+    delSet.delete(id);
+  }
+  writeIdList(PENDING_UPSERTS_KEY, Array.from(set));
+  writeIdList(PENDING_DELETES_KEY, Array.from(delSet));
+}
+
+export function dequeuePendingUpserts(ids: string[]): void {
+  if (ids.length === 0) return;
+  const removeSet = new Set(ids);
+  const next = readIdList(PENDING_UPSERTS_KEY).filter((id) => !removeSet.has(id));
+  writeIdList(PENDING_UPSERTS_KEY, next);
+}
+
+export function enqueuePendingDelete(id: string): void {
+  const upSet = new Set(readIdList(PENDING_UPSERTS_KEY));
+  upSet.delete(id);
+  writeIdList(PENDING_UPSERTS_KEY, Array.from(upSet));
+
+  const delSet = new Set(readIdList(PENDING_DELETES_KEY));
+  delSet.add(id);
+  writeIdList(PENDING_DELETES_KEY, Array.from(delSet));
+}
+
+export function dequeuePendingDeletes(ids: string[]): void {
+  if (ids.length === 0) return;
+  const removeSet = new Set(ids);
+  const next = readIdList(PENDING_DELETES_KEY).filter((id) => !removeSet.has(id));
+  writeIdList(PENDING_DELETES_KEY, next);
+}
+
 export function clearLocalUserData(): void {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(RECORDS_KEY);
   window.localStorage.removeItem(OWNER_KEY);
+  window.localStorage.removeItem(PENDING_UPSERTS_KEY);
+  window.localStorage.removeItem(PENDING_DELETES_KEY);
 }
 
 /**
