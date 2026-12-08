@@ -15,6 +15,12 @@ export type BpLevel = 'low' | 'normal' | 'elevated' | 'high';
 
 export type PulseLevel = 'good' | 'normal' | 'high' | 'very_high';
 
+export interface FamilyProfile {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface BpRecord {
   id: string;
   sys: number;
@@ -24,6 +30,7 @@ export interface BpRecord {
   tags: BpTag[];
   note?: string;
   source?: 'camera' | 'manual';
+  profileId?: string;
 }
 
 export interface BpThresholds {
@@ -34,9 +41,9 @@ export interface BpThresholds {
   diaLowMax: number;       // < diaLowMax => low (default 60)
   diaNormalMax: number;    // < diaNormalMax => normal (default 80)
   diaElevatedMax: number;  // < diaElevatedMax => elevated, >= => high (default 85)
-  pulseGoodMax: number;    // <= 68 => good
-  pulseNormalMax: number;  // <= 79 => normal
-  pulseHighMax: number;    // <= 90 => high, > 90 => very_high
+  pulseGoodMax: number;    // <= 70 => good
+  pulseNormalMax: number;  // <= 85 => normal
+  pulseHighMax: number;    // <= 100 => high, > 100 => very_high
 }
 
 export type SkinId =
@@ -57,6 +64,8 @@ export interface AppSettings {
   showSampleWhenEmpty: boolean;
   skin: SkinId;
   largeText?: boolean;
+  profiles?: FamilyProfile[];
+  activeProfileId?: string;
 }
 
 export interface RecognizeBpResult {

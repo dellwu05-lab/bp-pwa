@@ -24,7 +24,8 @@ function escapeHtml(input: string): string {
 export function openDoctorSummaryReport(
   records: BpRecord[],
   thresholds: BpThresholds,
-  user: ClientAuthUser | null
+  user: ClientAuthUser | null,
+  profileName?: string
 ): void {
   const sorted = [...records].sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
@@ -182,7 +183,13 @@ export function openDoctorSummaryReport(
     <div>
       <h1>居家血壓就診摘要報表</h1>
       <div style="font-size:12.5px;color:#4B5563;margin-top:4px;">
-        受測者：${escapeHtml(user ? `${user.name}（${user.email}）` : '本機使用者')} ｜ 判讀基準：正常 &lt; ${thresholds.sysNormalMax}/${thresholds.diaNormalMax} mmHg
+        受測者：${escapeHtml(
+          profileName && profileName !== '本人'
+            ? `${profileName}${user ? `（${user.name} 帳號管理）` : ''}`
+            : user
+            ? `${user.name}（${user.email}）`
+            : '本機使用者'
+        )} ｜ 判讀基準：正常 &lt; ${thresholds.sysNormalMax}/${thresholds.diaNormalMax} mmHg
       </div>
     </div>
     <div class="header-meta">

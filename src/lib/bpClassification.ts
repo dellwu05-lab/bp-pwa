@@ -1,4 +1,4 @@
-import { BpLevel, BpRecord, BpTag, BpThresholds, PulseLevel } from './types';
+import type { BpLevel, BpRecord, BpTag, BpThresholds, PulseLevel } from './types';
 
 export const AHA_THRESHOLDS: BpThresholds = {
   presetName: 'aha',

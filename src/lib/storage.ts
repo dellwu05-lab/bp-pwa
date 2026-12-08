@@ -5,11 +5,17 @@ const RECORDS_KEY = 'bp_pwa_records_v1';
 const SETTINGS_KEY = 'bp_pwa_settings_v1';
 const OWNER_KEY = 'bp_pwa_owner_v1';
 
+export const DEFAULT_PROFILES = [
+  { id: 'default', name: '本人', color: '#3B7A6E' },
+];
+
 export const DEFAULT_SETTINGS: AppSettings = {
   thresholds: AHA_THRESHOLDS,
   showSampleWhenEmpty: true,
   skin: 'classic',
   largeText: false,
+  profiles: DEFAULT_PROFILES,
+  activeProfileId: 'default',
 };
 
 /**
@@ -180,7 +186,11 @@ export function sanitizeImportedRecords(raw: unknown): BpRecord[] {
     const note =
       typeof r.note === 'string' && r.note.trim() ? r.note.trim().slice(0, 500) : undefined;
     const source: 'camera' | 'manual' = r.source === 'camera' ? 'camera' : 'manual';
-    out.push({ id, sys, dia, pulse, timestamp: ts.toISOString(), tags, note, source });
+    const profileId =
+      typeof r.profileId === 'string' && r.profileId.trim().length > 0
+        ? r.profileId.trim().slice(0, 40)
+        : 'default';
+    out.push({ id, sys, dia, pulse, timestamp: ts.toISOString(), tags, note, source, profileId });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -63,6 +63,15 @@ export function CalendarTab({
   const [isExporting, setIsExporting] = useState(false);
 
   const captureRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedDay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedDay(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedDay]);
 
   const daySummaries = useMemo(
     () => buildMonthDaySummaries(records, viewYear, viewMonth, thresholds),

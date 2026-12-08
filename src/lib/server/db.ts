@@ -71,6 +71,7 @@ export async function getD1Database(): Promise<D1DatabaseLike | null> {
           tags TEXT NOT NULL DEFAULT '[]',
           note TEXT,
           source TEXT DEFAULT 'manual',
+          profile_id TEXT NOT NULL DEFAULT 'default',
           updated_at TEXT NOT NULL,
           FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )`),
@@ -89,6 +90,14 @@ export async function getD1Database(): Promise<D1DatabaseLike | null> {
           reset_at INTEGER NOT NULL
         )`),
       ]);
+      // 針對既有的舊版 D1 資料表安全補齊 profile_id 欄位
+      try {
+        await db
+          .prepare(`ALTER TABLE bp_records ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default'`)
+          .run();
+      } catch {
+        // 欄位已存在時忽略
+      }
       schemaInitialized = true;
     } catch (err) {
       console.error('[D1] schema init error:', err);

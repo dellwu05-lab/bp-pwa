@@ -35,6 +35,7 @@ import {
   BpRecord,
   BpThresholds,
   ClientAuthUser,
+  FamilyProfile,
   PulseLevel,
   SkinId,
 } from '@/lib/types';
@@ -65,6 +66,9 @@ interface HomeTabProps {
   thresholds: BpThresholds;
   skin: SkinId;
   user: ClientAuthUser | null;
+  profiles: FamilyProfile[];
+  activeProfileId: string;
+  onSelectProfile: (profileId: string) => void;
   onOpenAuth: () => void;
   onOpenSkinPicker: () => void;
   onOpenAdd: () => void;
@@ -93,6 +97,9 @@ export function HomeTab({
   thresholds,
   skin,
   user,
+  profiles,
+  activeProfileId,
+  onSelectProfile,
   onOpenAuth,
   onOpenSkinPicker,
   onOpenAdd,
@@ -237,6 +244,37 @@ export function HomeTab({
           </button>
         </div>
       </div>
+
+      {/* 家庭成員快速切換列（多於 1 位受測者時顯示） */}
+      {profiles.length > 1 && (
+        <div
+          className="filter-scroll"
+          role="tablist"
+          aria-label="切換受測者檔案"
+          data-html2canvas-ignore="true"
+          style={{ marginBottom: 10, paddingTop: 2 }}
+        >
+          {profiles.map((p) => {
+            const active = p.id === activeProfileId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`filter-pill ${active ? 'filter-pill-active' : ''}`}
+                onClick={() => onSelectProfile(p.id)}
+              >
+                <span
+                  className="filter-dot"
+                  style={{ backgroundColor: active ? '#FFFFFF' : p.color }}
+                />
+                <span>{p.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 可截圖匯出的主儀表板區域 */}
       <div ref={captureRef} className="cards-stack">

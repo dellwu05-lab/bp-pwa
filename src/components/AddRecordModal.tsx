@@ -166,6 +166,16 @@ export function AddRecordModal({
     return () => window.clearInterval(timer);
   }, [step, dualStage, restSeconds]);
 
+  // 支援鍵盤 Escape 關閉彈窗
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const toggleTag = (tag: BpTag) => {

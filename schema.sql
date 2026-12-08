@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS bp_records (
   tags TEXT NOT NULL DEFAULT '[]',
   note TEXT,
   source TEXT DEFAULT 'manual',
+  profile_id TEXT NOT NULL DEFAULT 'default',
   updated_at TEXT NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
